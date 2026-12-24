@@ -11,6 +11,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import API from '../api/axios';
+import { openWhatsApp } from '../whatsapp';
 
 export default function AdminPage() {
   const [pin, setPin] = useState('');
@@ -28,7 +29,6 @@ export default function AdminPage() {
   });
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
-  const [sendingId, setSendingId] = useState(null);
   const [toast, setToast] = useState('');
 
   const fetchDashboardData = async () => {
@@ -73,18 +73,14 @@ export default function AdminPage() {
     setPin('');
   };
 
-  const handleSendRenewalLink = async (memberId, memberName) => {
-    setSendingId(memberId);
-    setToast('');
-    try {
-      await API.post(`/payments/create-link/${memberId}`);
-      setToast(`${memberName} ko renewal link WhatsApp par bhej diya gaya!`);
-      setTimeout(() => setToast(''), 4000);
-    } catch (err) {
-      setToast('Error sending link. Check backend terminal.');
-    } finally {
-      setSendingId(null);
-    }
+  const handleWhatsAppRemind = (member) => {
+    const expiry = new Date(member.expiryDate).toLocaleDateString('en-IN');
+    const planName = member.plan.replace('_', ' ');
+    const message = `Hi ${member.name}, your Brother Fitness membership (${planName} - ₹${member.fees}) is expiring on ${expiry}. Please renew soon to continue your workouts! 💪`;
+    
+    openWhatsApp(member.phone, message);
+    setToast(`${member.name} ke liye WhatsApp open ho raha hai!`);
+    setTimeout(() => setToast(''), 3000);
   };
 
   const filteredMembers = members.filter(
@@ -243,12 +239,11 @@ export default function AdminPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
-                          onClick={() => handleSendRenewalLink(m._id, m.name)}
-                          disabled={sendingId === m._id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold rounded-lg text-xs transition disabled:opacity-50"
+                          onClick={() => handleWhatsAppRemind(m)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-lg text-xs transition"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          {sendingId === m._id ? 'Sending...' : 'Send Link'}
+                          WhatsApp
                         </button>
                       </td>
                     </tr>
