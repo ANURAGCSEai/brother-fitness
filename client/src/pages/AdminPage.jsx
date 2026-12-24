@@ -13,6 +13,7 @@ import {
   UserPlus,
   X,
   QrCode,
+  Clock,
 } from 'lucide-react';
 import API from '../api/axios';
 import { openWhatsApp } from '../whatsapp';
@@ -151,6 +152,13 @@ export default function AdminPage() {
     setTimeout(() => setToast(''), 3000);
   };
 
+  // Pending Fees calculation (frontend side)
+  const pendingMembers = members.filter((m) => m.paymentStatus === 'pending');
+  const pendingAmount = pendingMembers.reduce(
+    (sum, m) => sum + (Number(m.fees) || 0),
+    0
+  );
+
   const filteredMembers = members.filter(
     (m) =>
       m.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -253,7 +261,7 @@ export default function AdminPage() {
         )}
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
             <Users className="w-5 h-5 text-amber-400 mb-2" />
             <p className="text-2xl font-bold">{stats.totalMembers}</p>
@@ -270,6 +278,13 @@ export default function AdminPage() {
             <p className="text-xs text-zinc-400">Expiring / Expired</p>
           </div>
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+            <Clock className="w-5 h-5 text-orange-400 mb-2" />
+            <p className="text-2xl font-bold">₹{pendingAmount}</p>
+            <p className="text-xs text-zinc-400">
+              Pending ({pendingMembers.length})
+            </p>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 col-span-2 md:col-span-1">
             <IndianRupee className="w-5 h-5 text-amber-400 mb-2" />
             <p className="text-2xl font-bold">₹{stats.totalRevenue}</p>
             <p className="text-xs text-zinc-400">Total Fees</p>
@@ -317,7 +332,20 @@ export default function AdminPage() {
                         <p className="uppercase text-xs font-medium">
                           {m.plan.replace('_', ' ')}
                         </p>
-                        <p className="text-xs text-amber-400 font-semibold">₹{m.fees}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-xs text-amber-400 font-semibold">
+                            ₹{m.fees}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              m.paymentStatus === 'pending'
+                                ? 'bg-orange-500/15 text-orange-400'
+                                : 'bg-emerald-500/15 text-emerald-400'
+                            }`}
+                          >
+                            {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-zinc-300">
                         {new Date(m.expiryDate).toLocaleDateString('en-IN')}
@@ -445,6 +473,25 @@ export default function AdminPage() {
                   }
                   className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  Payment Status
+                </label>
+                <select
+                  value={newMember.paymentStatus}
+                  onChange={(e) =>
+                    setNewMember({
+                      ...newMember,
+                      paymentStatus: e.target.value,
+                    })
+                  }
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                >
+                  <option value="paid">Paid (Fees aa gayi)</option>
+                  <option value="pending">Pending (Fees baaki hai)</option>
+                </select>
               </div>
 
               <div className="flex items-center gap-2 pt-2">
