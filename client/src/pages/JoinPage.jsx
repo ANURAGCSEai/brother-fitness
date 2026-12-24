@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Dumbbell, CheckCircle2, AlertCircle, QrCode } from 'lucide-react';
+import { Dumbbell, CheckCircle2, AlertCircle, QrCode, Send } from 'lucide-react';
 import API from '../api/axios';
+import { openWhatsApp } from '../whatsapp';
 
 const PLANS = [
   { id: '1_month', label: '1 Month', duration: '30 Days', fees: 500 },
@@ -12,7 +13,7 @@ const PLANS = [
 export default function JoinPage() {
   const today = new Date().toISOString().split('T')[0];
 
-const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState({
     name: '',
     phone: '',
     plan: '1_month',
@@ -20,6 +21,7 @@ const [formData, setFormData] = useState({
   });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
+  const [lastRegistered, setLastRegistered] = useState(null);
   const [showQR, setShowQR] = useState(false);
 
   const selectedPlan = PLANS.find((p) => p.id === formData.plan);
@@ -29,6 +31,7 @@ const [formData, setFormData] = useState({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(null);
+    setLastRegistered(null);
 
     if (!/^[6-9]\d{9}$/.test(formData.phone)) {
       setMessage({
@@ -48,17 +51,26 @@ const [formData, setFormData] = useState({
         paymentStatus: 'pending',
       });
 
+      const saved = res.data.data;
+      const expiryFormatted = new Date(saved.expiryDate).toLocaleDateString('en-IN');
+
+      setLastRegistered({
+        name: saved.name,
+        phone: saved.phone,
+        plan: selectedPlan?.label || formData.plan.replace('_', ' '),
+        fees: selectedPlan?.fees || saved.fees,
+        expiryDate: expiryFormatted,
+      });
+
       setMessage({
         type: 'success',
-        text: `Welcome to Brother Fitness, ${res.data.data.name}! Membership active till ${new Date(
-          res.data.data.expiryDate
-        ).toLocaleDateString('en-IN')}.`,
+        text: `Welcome to Brother Fitness, ${saved.name}! Membership active till ${expiryFormatted}.`,
       });
 
       setFormData({
         name: '',
         phone: '',
-        plan: 'monthly',
+        plan: '1_month',
         startDate: today,
       });
     } catch (err) {
@@ -71,6 +83,12 @@ const [formData, setFormData] = useState({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSendWhatsApp = () => {
+    if (!lastRegistered) return;
+    const text = `Welcome to Brother Fitness, ${lastRegistered.name}! 💪\nYour ${lastRegistered.plan} membership (₹${lastRegistered.fees}) is active till ${lastRegistered.expiryDate}.`;
+    openWhatsApp(lastRegistered.phone, text);
   };
 
   return (
@@ -106,18 +124,31 @@ const [formData, setFormData] = useState({
 
         {message && (
           <div
-            className={`mb-4 p-3 rounded-xl text-sm flex items-start gap-2 ${
+            className={`mb-4 p-3 rounded-xl text-sm flex flex-col gap-3 ${
               message.type === 'success'
                 ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
                 : 'bg-red-500/10 border border-red-500/30 text-red-300'
             }`}
           >
-            {message.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
-            ) : (
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2">
+              {message.type === 'success' ? (
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              )}
+              <span>{message.text}</span>
+            </div>
+
+            {message.type === 'success' && lastRegistered && (
+              <button
+                type="button"
+                onClick={handleSendWhatsApp}
+                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-lg text-xs flex items-center justify-center gap-2 transition"
+              >
+                <Send className="w-4 h-4" />
+                Send Confirmation on WhatsApp
+              </button>
             )}
-            <span>{message.text}</span>
           </div>
         )}
 

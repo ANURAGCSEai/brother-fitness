@@ -9,9 +9,17 @@ import {
   Send,
   Search,
   LogOut,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import API from '../api/axios';
 import { openWhatsApp } from '../whatsapp';
+
+const PLANS = [
+  { id: '1_month', label: '1 Month', duration: '30 Days', fees: 500 },
+  { id: '2_months', label: '2 Months', duration: '60 Days', fees: 900 },
+  { id: '3_months', label: '3 Months', duration: '90 Days', fees: 1200 },
+];
 
 export default function AdminPage() {
   const [pin, setPin] = useState('');
@@ -30,6 +38,19 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
+
+  // Add Old Member Modal State
+  const today = new Date().toISOString().split('T')[0];
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addingMember, setAddingMember] = useState(false);
+  const [addError, setAddError] = useState('');
+  const [newMember, setNewMember] = useState({
+    name: '',
+    phone: '',
+    plan: '1_month',
+    startDate: today,
+    paymentStatus: 'paid',
+  });
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -73,11 +94,53 @@ export default function AdminPage() {
     setPin('');
   };
 
+  const handleAddOldMember = async (e) => {
+    e.preventDefault();
+    setAddError('');
+
+    if (!/^[6-9]\d{9}$/.test(newMember.phone)) {
+      setAddError('Valid 10-digit WhatsApp number daalein.');
+      return;
+    }
+
+    setAddingMember(true);
+    try {
+      const res = await API.post('/members', {
+        name: newMember.name.trim(),
+        phone: newMember.phone,
+        plan: newMember.plan,
+        startDate: newMember.startDate,
+        paymentStatus: newMember.paymentStatus,
+      });
+
+      const saved = res.data.data;
+      setToast(`${saved.name} successfully add ho gaye!`);
+      setTimeout(() => setToast(''), 4000);
+
+      // Reset form & refresh list (modal band karke ya open rakh kar)
+      setNewMember({
+        name: '',
+        phone: '',
+        plan: '1_month',
+        startDate: today,
+        paymentStatus: 'paid',
+      });
+      setShowAddModal(false);
+      fetchDashboardData();
+    } catch (err) {
+      setAddError(
+        err.response?.data?.message || 'Member add nahi ho paya. Dobara try karein.'
+      );
+    } finally {
+      setAddingMember(false);
+    }
+  };
+
   const handleWhatsAppRemind = (member) => {
     const expiry = new Date(member.expiryDate).toLocaleDateString('en-IN');
     const planName = member.plan.replace('_', ' ');
     const message = `Hi ${member.name}, your Brother Fitness membership (${planName} - ₹${member.fees}) is expiring on ${expiry}. Please renew soon to continue your workouts! 💪`;
-    
+
     openWhatsApp(member.phone, message);
     setToast(`${member.name} ke liye WhatsApp open ho raha hai!`);
     setTimeout(() => setToast(''), 3000);
@@ -131,7 +194,7 @@ export default function AdminPage() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 md:p-6">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
               <Dumbbell className="w-6 h-6 text-amber-400" />
@@ -141,12 +204,24 @@ export default function AdminPage() {
               <p className="text-xs text-zinc-400">Live Members & Renewals</p>
             </div>
           </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 rounded-xl text-xs font-medium transition"
-          >
-            <LogOut className="w-4 h-4" /> Lock
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setAddError('');
+                setShowAddModal(true);
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 rounded-xl text-xs font-bold transition"
+            >
+              <UserPlus className="w-4 h-4" /> Add Old Member
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 rounded-xl text-xs font-medium transition"
+            >
+              <LogOut className="w-4 h-4" /> Lock
+            </button>
+          </div>
         </div>
 
         {/* Toast */}
@@ -254,6 +329,123 @@ export default function AdminPage() {
           )}
         </div>
       </div>
+
+      {/* Add Old Member Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-bold">Add Register Member</h2>
+                <p className="text-xs text-zinc-400">
+                  Purane register ki entry seedha yahan se add karein
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {addError && (
+              <div className="mb-4 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+                {addError}
+              </div>
+            )}
+
+            <form onSubmit={handleAddOldMember} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Rahul Sharma"
+                  value={newMember.name}
+                  onChange={(e) =>
+                    setNewMember({ ...newMember, name: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  10-Digit WhatsApp Number
+                </label>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  placeholder="9876543210"
+                  value={newMember.phone}
+                  onChange={(e) =>
+                    setNewMember({
+                      ...newMember,
+                      phone: e.target.value.replace(/\D/g, ''),
+                    })
+                  }
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  Membership Plan
+                </label>
+                <select
+                  value={newMember.plan}
+                  onChange={(e) =>
+                    setNewMember({ ...newMember, plan: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                >
+                  {PLANS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} ({p.duration}) — ₹{p.fees}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                  Join / Start Date (Register wali date)
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={newMember.startDate}
+                  onChange={(e) =>
+                    setNewMember({ ...newMember, startDate: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold rounded-xl text-xs transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={addingMember}
+                  className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-xl text-xs transition disabled:opacity-60"
+                >
+                  {addingMember ? 'Saving...' : 'Save Member'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
