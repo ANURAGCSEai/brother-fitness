@@ -1,3 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 /* Founder Name Shimmer Animation */
 @keyframes textShimmer {
   0% {
