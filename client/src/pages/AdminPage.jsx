@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
 import {
   Dumbbell,
   Lock,
@@ -11,6 +12,7 @@ import {
   LogOut,
   UserPlus,
   X,
+  QrCode,
 } from 'lucide-react';
 import API from '../api/axios';
 import { openWhatsApp } from '../whatsapp';
@@ -38,6 +40,10 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
+
+  // Admin QR State
+  const [showAdminQR, setShowAdminQR] = useState(false);
+  const adminUrl = window.location.href;
 
   // Add Old Member Modal State
   const today = new Date().toISOString().split('T')[0];
@@ -117,7 +123,6 @@ export default function AdminPage() {
       setToast(`${saved.name} successfully add ho gaye!`);
       setTimeout(() => setToast(''), 4000);
 
-      // Reset form & refresh list (modal band karke ya open rakh kar)
       setNewMember({
         name: '',
         phone: '',
@@ -207,6 +212,13 @@ export default function AdminPage() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setShowAdminQR(!showAdminQR)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 rounded-xl text-xs font-medium transition"
+              title="Admin Dashboard QR"
+            >
+              <QrCode className="w-4 h-4" /> Admin QR
+            </button>
+            <button
               onClick={() => {
                 setAddError('');
                 setShowAddModal(true);
@@ -223,6 +235,15 @@ export default function AdminPage() {
             </button>
           </div>
         </div>
+
+        {/* Admin QR Code Popup */}
+        {showAdminQR && (
+          <div className="mb-6 p-4 bg-white rounded-2xl flex flex-col items-center text-zinc-900 max-w-xs mx-auto shadow-xl">
+            <QRCodeCanvas value={adminUrl} size={160} />
+            <p className="mt-2 text-xs font-bold">Scan to Open Admin Dashboard</p>
+            <p className="text-[11px] text-zinc-500 break-all text-center mt-0.5">{adminUrl}</p>
+          </div>
+        )}
 
         {/* Toast */}
         {toast && (
