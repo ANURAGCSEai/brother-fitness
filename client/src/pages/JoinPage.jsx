@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   AlertCircle,
   QrCode,
-  Send,
   User,
   Phone,
   Calendar,
@@ -14,7 +13,6 @@ import {
   MapPin,
 } from 'lucide-react';
 import API from '../api/axios';
-import { openWhatsApp } from '../whatsapp';
 
 const PLANS = [
   { id: '1_month', label: '1 Month', duration: '30 Days', fees: 500 },
@@ -101,12 +99,6 @@ export default function JoinPage() {
     }
   };
 
-  const handleSendWhatsApp = () => {
-    if (!lastRegistered) return;
-    const text = `Welcome to Brother Fitness, ${lastRegistered.name}! 💪\nYour ${lastRegistered.plan} membership (₹${lastRegistered.fees}) is active till ${lastRegistered.expiryDate}.`;
-    openWhatsApp(lastRegistered.phone, text);
-  };
-
   const handleDownloadQR = () => {
     const canvas = document.getElementById('reception-qr-canvas');
     if (!canvas) return;
@@ -117,8 +109,36 @@ export default function JoinPage() {
     a.click();
   };
 
+  const creditBadge = (
+    <a
+      href="tel:7817822437"
+      className="animate-float-up fixed bottom-4 right-4 z-30 group flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-950/90 backdrop-blur-xl border border-amber-500/30 shadow-[0_0_25px_rgba(245,158,11,0.18)] hover:shadow-[0_0_35px_rgba(245,158,11,0.4)] hover:border-amber-400/60 hover:-translate-y-0.5 transition-all duration-300"
+    >
+      {/* Live Pulsing Dot */}
+      <span className="relative flex h-2.5 w-2.5">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+      </span>
+
+      <div className="flex flex-col leading-tight">
+        <span className="text-[9px] uppercase tracking-[0.2em] text-zinc-400 font-medium">
+          Crafted By
+        </span>
+        <span className="text-xs sm:text-sm font-extrabold tracking-wide founder-shimmer">
+          Anurag Chauhan
+        </span>
+      </div>
+
+      <span className="h-6 w-px bg-zinc-800 mx-0.5" />
+
+      <span className="text-[11px] font-bold text-zinc-300 group-hover:text-amber-300 transition">
+        7817822437
+      </span>
+    </a>
+  );
+
   return (
-    <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 overflow-hidden">
+    <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 pb-20 overflow-hidden">
       {/* Background Glow Effects */}
       <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-amber-500/15 rounded-full blur-[120px]" />
       <div className="pointer-events-none fixed -bottom-32 -right-32 w-96 h-96 bg-orange-600/10 rounded-full blur-[120px]" />
@@ -192,55 +212,44 @@ export default function JoinPage() {
             </div>
 
             {message.type === 'success' && lastRegistered && (
-              <>
-                {/* Digital Membership ID Card (Screenshot Ready) */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Dumbbell className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-extrabold tracking-wider text-amber-400">
-                        BROTHER FITNESS
-                      </span>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
-                      Fees Pending
+              /* Digital Membership ID Card (Screenshot Ready) */
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs font-extrabold tracking-wider text-amber-400">
+                      BROTHER FITNESS
                     </span>
                   </div>
-                  <p className="text-lg font-extrabold tracking-tight">
-                    {lastRegistered.name}
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    {lastRegistered.phone}
-                    {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
-                    <div>
-                      <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
-                      <p className="font-bold text-zinc-100">
-                        {lastRegistered.plan} • ₹{lastRegistered.fees}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
-                      <p className="font-bold text-emerald-400">
-                        {lastRegistered.expiryDate}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-2.5 text-[10px] text-center text-zinc-500">
-                    Take a screenshot to save your Digital ID Card
-                  </p>
+                  <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
+                    Fees Pending
+                  </span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleSendWhatsApp}
-                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
-                >
-                  <Send className="w-4 h-4" />
-                  Send Confirmation on WhatsApp
-                </button>
-              </>
+                <p className="text-lg font-extrabold tracking-tight">
+                  {lastRegistered.name}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {lastRegistered.phone}
+                  {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
+                </p>
+                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
+                  <div>
+                    <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
+                    <p className="font-bold text-zinc-100">
+                      {lastRegistered.plan} • ₹{lastRegistered.fees}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
+                    <p className="font-bold text-emerald-400">
+                      {lastRegistered.expiryDate}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2.5 text-[10px] text-center text-zinc-500">
+                  Take a screenshot to save your Digital ID Card
+                </p>
+              </div>
             )}
           </div>
         )}
@@ -371,14 +380,7 @@ export default function JoinPage() {
         </form>
       </div>
 
-      {/* Bottom Right Developer Credit */}
-      <a
-        href="tel:7817822437"
-        className="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-full bg-zinc-900/85 backdrop-blur-md border border-zinc-800/90 text-[11px] text-zinc-400 hover:text-amber-300 hover:border-amber-500/40 transition shadow-lg"
-      >
-        Made by <span className="font-semibold text-zinc-200">Anurag Chauhan</span> • Mo No{' '}
-        <span className="font-semibold text-amber-400">7817822437</span>
-      </a>
+      {creditBadge}
     </div>
   );
 }

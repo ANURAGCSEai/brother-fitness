@@ -13,6 +13,11 @@ const memberSchema = new mongoose.Schema(
       unique: true,
       match: [/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian mobile number'],
     },
+    village: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     plan: {
       type: String,
       enum: ['1_month', '2_months', '3_months'],

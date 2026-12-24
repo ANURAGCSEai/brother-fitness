@@ -1,11 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
-const { registerMember, getAllMembers } = require('../controllers/memberController');
+const {
+  registerMember,
+  getAllMembers,
+  updateMember,
+  deleteMember,
+} = require('../controllers/memberController');
 
 // Existing routes
 router.post('/', registerMember);
 router.get('/', getAllMembers);
+
+// Update (Mark Paid / Renew) & Delete routes
+router.put('/:id', updateMember);
+router.delete('/:id', deleteMember);
 
 // POST /api/members/admin/verify - Verify Owner PIN
 router.post('/admin/verify', (req, res) => {

@@ -294,10 +294,28 @@ export default function AdminPage() {
   const creditBadge = (
     <a
       href="tel:7817822437"
-      className="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-full bg-zinc-900/85 backdrop-blur-md border border-zinc-800/90 text-[11px] text-zinc-400 hover:text-amber-300 hover:border-amber-500/40 transition shadow-lg"
+      className="animate-float-up fixed bottom-4 right-4 z-30 group flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-950/90 backdrop-blur-xl border border-amber-500/30 shadow-[0_0_25px_rgba(245,158,11,0.18)] hover:shadow-[0_0_35px_rgba(245,158,11,0.4)] hover:border-amber-400/60 hover:-translate-y-0.5 transition-all duration-300"
     >
-      Made by <span className="font-semibold text-zinc-200">Anurag Chauhan</span> • Mo No{' '}
-      <span className="font-semibold text-amber-400">7817822437</span>
+      {/* Live Pulsing Dot */}
+      <span className="relative flex h-2.5 w-2.5">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+      </span>
+
+      <div className="flex flex-col leading-tight">
+        <span className="text-[9px] uppercase tracking-[0.2em] text-zinc-400 font-medium">
+          Crafted By
+        </span>
+        <span className="text-xs sm:text-sm font-extrabold tracking-wide founder-shimmer">
+          Anurag Chauhan
+        </span>
+      </div>
+
+      <span className="h-6 w-px bg-zinc-800 mx-0.5" />
+
+      <span className="text-[11px] font-bold text-zinc-300 group-hover:text-amber-300 transition">
+        7817822437
+      </span>
     </a>
   );
 
@@ -342,7 +360,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#09090b] text-zinc-100 p-4 md:p-6 pb-16 overflow-x-hidden">
+    <div className="relative min-h-screen bg-[#09090b] text-zinc-100 p-4 md:p-6 pb-20 overflow-x-hidden">
       <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[600px] h-64 bg-amber-500/10 rounded-full blur-[120px]" />
 
       <div className="relative z-10 max-w-5xl mx-auto">
