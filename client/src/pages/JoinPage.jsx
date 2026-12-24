@@ -1,13 +1,25 @@
 import { useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Dumbbell, CheckCircle2, AlertCircle, QrCode, Send } from 'lucide-react';
+import {
+  Dumbbell,
+  CheckCircle2,
+  AlertCircle,
+  QrCode,
+  Send,
+  User,
+  Phone,
+  Calendar,
+  Sparkles,
+  Download,
+  MapPin,
+} from 'lucide-react';
 import API from '../api/axios';
 import { openWhatsApp } from '../whatsapp';
 
 const PLANS = [
   { id: '1_month', label: '1 Month', duration: '30 Days', fees: 500 },
   { id: '2_months', label: '2 Months', duration: '60 Days', fees: 900 },
-  { id: '3_months', label: '3 Months', duration: '90 Days', fees: 1200 },
+  { id: '3_months', label: '3 Months', duration: '90 Days', fees: 1300 },
 ];
 
 export default function JoinPage() {
@@ -16,6 +28,7 @@ export default function JoinPage() {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
+    village: '',
     plan: '1_month',
     startDate: today,
   });
@@ -44,8 +57,9 @@ export default function JoinPage() {
     setLoading(true);
     try {
       const res = await API.post('/members', {
-        name: formData.name,
+        name: formData.name.trim(),
         phone: formData.phone,
+        village: formData.village.trim(),
         plan: formData.plan,
         startDate: formData.startDate,
         paymentStatus: 'pending',
@@ -57,6 +71,7 @@ export default function JoinPage() {
       setLastRegistered({
         name: saved.name,
         phone: saved.phone,
+        village: saved.village || formData.village.trim(),
         plan: selectedPlan?.label || formData.plan.replace('_', ' '),
         fees: selectedPlan?.fees || saved.fees,
         expiryDate: expiryFormatted,
@@ -64,12 +79,13 @@ export default function JoinPage() {
 
       setMessage({
         type: 'success',
-        text: `Welcome to Brother Fitness, ${saved.name}! Membership active till ${expiryFormatted}.`,
+        text: `Welcome to Brother Fitness, ${saved.name}!`,
       });
 
       setFormData({
         name: '',
         phone: '',
+        village: '',
         plan: '1_month',
         startDate: today,
       });
@@ -91,146 +107,278 @@ export default function JoinPage() {
     openWhatsApp(lastRegistered.phone, text);
   };
 
+  const handleDownloadQR = () => {
+    const canvas = document.getElementById('reception-qr-canvas');
+    if (!canvas) return;
+    const pngUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = 'Brother-Fitness-Reception-QR.png';
+    a.click();
+  };
+
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl">
+    <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 overflow-hidden">
+      {/* Background Glow Effects */}
+      <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-amber-500/15 rounded-full blur-[120px]" />
+      <div className="pointer-events-none fixed -bottom-32 -right-32 w-96 h-96 bg-orange-600/10 rounded-full blur-[120px]" />
+
+      {/* Main Card */}
+      <div className="relative z-10 w-full max-w-md bg-zinc-900/80 backdrop-blur-xl border border-zinc-800/80 rounded-3xl p-6 sm:p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
+        {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-              <Dumbbell className="w-6 h-6 text-amber-400" />
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl shadow-lg shadow-amber-500/20">
+              <Dumbbell className="w-6 h-6 text-zinc-950" strokeWidth={2.5} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Brother Fitness</h1>
-              <p className="text-xs text-zinc-400">Quick Member Registration</p>
+              <h1 className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-zinc-300 bg-clip-text text-transparent">
+                Brother Fitness
+              </h1>
+              <p className="text-xs text-zinc-400 flex items-center gap-1 mt-0.5">
+                <Sparkles className="w-3 h-3 text-amber-400" /> Quick Member Registration
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setShowQR(!showQR)}
-            className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition"
+            className={`p-2.5 rounded-xl border transition ${
+              showQR
+                ? 'bg-amber-500 text-zinc-950 border-amber-400'
+                : 'bg-zinc-950/70 hover:bg-zinc-800 text-zinc-300 border-zinc-800'
+            }`}
             title="Toggle Reception QR"
           >
             <QrCode className="w-5 h-5" />
           </button>
         </div>
 
+        {/* Reception QR Poster */}
         {showQR && (
-          <div className="mb-6 p-4 bg-white rounded-xl flex flex-col items-center text-zinc-900">
-            <QRCodeCanvas value={joinUrl} size={160} />
-            <p className="mt-2 text-xs font-semibold">Scan to Join Brother Fitness</p>
-            <p className="text-[11px] text-zinc-500 break-all text-center">{joinUrl}</p>
+          <div className="mb-6 p-5 bg-white rounded-2xl flex flex-col items-center text-zinc-900 shadow-xl">
+            <h2 className="text-base font-extrabold tracking-tight text-zinc-900 mb-2">
+              BROTHER FITNESS
+            </h2>
+            <QRCodeCanvas id="reception-qr-canvas" value={joinUrl} size={170} />
+            <p className="mt-2.5 text-xs font-bold">Scan to Join Brother Fitness</p>
+            <p className="text-[11px] text-zinc-500 break-all text-center mt-0.5">{joinUrl}</p>
+            <button
+              type="button"
+              onClick={handleDownloadQR}
+              className="mt-3 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Download QR Poster
+            </button>
           </div>
         )}
 
+        {/* Alert Message + Digital Membership Card */}
         {message && (
           <div
-            className={`mb-4 p-3 rounded-xl text-sm flex flex-col gap-3 ${
+            className={`mb-5 p-3.5 rounded-2xl text-sm flex flex-col gap-3 border ${
               message.type === 'success'
-                ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
-                : 'bg-red-500/10 border border-red-500/30 text-red-300'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-red-500/10 border-red-500/30 text-red-300'
             }`}
           >
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-2.5">
               {message.type === 'success' ? (
-                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-400" />
               ) : (
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-400" />
               )}
-              <span>{message.text}</span>
+              <span className="leading-snug font-medium">{message.text}</span>
             </div>
 
             {message.type === 'success' && lastRegistered && (
-              <button
-                type="button"
-                onClick={handleSendWhatsApp}
-                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-lg text-xs flex items-center justify-center gap-2 transition"
-              >
-                <Send className="w-4 h-4" />
-                Send Confirmation on WhatsApp
-              </button>
+              <>
+                {/* Digital Membership ID Card (Screenshot Ready) */}
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Dumbbell className="w-4 h-4 text-amber-400" />
+                      <span className="text-xs font-extrabold tracking-wider text-amber-400">
+                        BROTHER FITNESS
+                      </span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
+                      Fees Pending
+                    </span>
+                  </div>
+                  <p className="text-lg font-extrabold tracking-tight">
+                    {lastRegistered.name}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {lastRegistered.phone}
+                    {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
+                    <div>
+                      <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
+                      <p className="font-bold text-zinc-100">
+                        {lastRegistered.plan} • ₹{lastRegistered.fees}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
+                      <p className="font-bold text-emerald-400">
+                        {lastRegistered.expiryDate}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 text-[10px] text-center text-zinc-500">
+                    Take a screenshot to save your Digital ID Card
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSendWhatsApp}
+                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
+                >
+                  <Send className="w-4 h-4" />
+                  Send Confirmation on WhatsApp
+                </button>
+              </>
             )}
           </div>
         )}
 
+        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Full Name</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Anurag Chauhan"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
-            />
+            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+              Full Name
+            </label>
+            <div className="relative">
+              <User className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5" />
+              <input
+                type="text"
+                required
+                placeholder="Member Name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 transition"
+              />
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
               10-Digit WhatsApp Number
             </label>
-            <input
-              type="tel"
-              required
-              maxLength={10}
-              placeholder="9876543210"
-              value={formData.phone}
-              onChange={(e) =>
-                setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })
-              }
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
-            />
+            <div className="relative">
+              <Phone className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5" />
+              <input
+                type="tel"
+                required
+                maxLength={10}
+                placeholder="Mobile Number"
+                value={formData.phone}
+                onChange={(e) =>
+                  setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })
+                }
+                className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 transition"
+              />
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Membership Plan
+              Village / Area
             </label>
-            <select
-              value={formData.plan}
-              onChange={(e) => setFormData({ ...formData, plan: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
-            >
-              {PLANS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label} ({p.duration}) — ₹{p.fees}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <MapPin className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5" />
+              <input
+                type="text"
+                required
+                placeholder="Village Name"
+                value={formData.village}
+                onChange={(e) => setFormData({ ...formData, village: e.target.value })}
+                className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 transition"
+              />
+            </div>
           </div>
 
+          {/* Interactive Plan Selector Cards */}
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Start Date</label>
-            <input
-              type="date"
-              required
-              value={formData.startDate}
-              onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500"
-            />
+            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+              Select Membership Plan
+            </label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {PLANS.map((p) => {
+                const isSelected = formData.plan === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, plan: p.id })}
+                    className={`p-3 rounded-xl border text-center transition ${
+                      isSelected
+                        ? 'bg-amber-500/15 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/10'
+                        : 'bg-zinc-950/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                    }`}
+                  >
+                    <p className="text-xs font-bold">{p.label}</p>
+                    <p className="text-[10px] text-zinc-400 mt-0.5">{p.duration}</p>
+                    <p
+                      className={`text-sm font-extrabold mt-1 ${
+                        isSelected ? 'text-amber-400' : 'text-zinc-100'
+                      }`}
+                    >
+                      ₹{p.fees}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Membership Fees (Auto-filled)
+              Start Date
             </label>
-            <input
-              type="text"
-              readOnly
-              value={`₹${selectedPlan?.fees || 0}`}
-              className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700 rounded-xl text-sm font-semibold text-amber-400 cursor-not-allowed"
-            />
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5 pointer-events-none" />
+              <input
+                type="date"
+                required
+                value={formData.startDate}
+                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 transition"
+              />
+            </div>
+          </div>
+
+          {/* Summary Fees Bar */}
+          <div className="flex items-center justify-between px-4 py-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl">
+            <span className="text-xs font-medium text-zinc-400">
+              Total Fees ({selectedPlan?.label})
+            </span>
+            <span className="text-lg font-extrabold text-amber-400">
+              ₹{selectedPlan?.fees || 0}
+            </span>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 mt-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-xl text-sm transition disabled:opacity-60"
+            className="w-full py-3.5 mt-2 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-zinc-950 font-extrabold rounded-xl text-sm transition shadow-lg shadow-amber-500/25 disabled:opacity-60 cursor-pointer"
           >
             {loading ? 'Registering...' : 'Join Brother Fitness'}
           </button>
         </form>
       </div>
+
+      {/* Bottom Right Developer Credit */}
+      <a
+        href="tel:7817822437"
+        className="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-full bg-zinc-900/85 backdrop-blur-md border border-zinc-800/90 text-[11px] text-zinc-400 hover:text-amber-300 hover:border-amber-500/40 transition shadow-lg"
+      >
+        Made by <span className="font-semibold text-zinc-200">Anurag Chauhan</span> • Mo No{' '}
+        <span className="font-semibold text-amber-400">7817822437</span>
+      </a>
     </div>
   );
 }
