@@ -27,13 +27,25 @@ const registerMember = async (req, res) => {
       });
     }
 
+    const phone = rawPhone || null;
+
+    if (phone) {
+      const existingMember = await Member.findOne({ phone });
+      if (existingMember) {
+        return res.status(409).json({
+          success: false,
+          message: `Yeh WhatsApp number pehle se ${existingMember.name} ke naam par registered hai.`,
+        });
+      }
+    }
+
     const planInfo = PLAN_CONFIG[plan] || PLAN_CONFIG['1_month'];
     const startDate = req.body.startDate ? new Date(req.body.startDate) : new Date();
     const expiryDate = new Date(startDate.getTime() + planInfo.days * 86400000);
 
     const member = await Member.create({
       name,
-      phone: rawPhone || null,
+      phone,
       village,
       plan,
       fees: Number(req.body.fees) || planInfo.fees,
@@ -45,6 +57,12 @@ const registerMember = async (req, res) => {
 
     return res.status(201).json({ success: true, data: member });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'Yeh WhatsApp number pehle se registered hai.',
+      });
+    }
     return res.status(400).json({ success: false, message: err.message });
   }
 };
@@ -70,7 +88,21 @@ const updateMember = async (req, res) => {
           message: 'Valid 10-digit WhatsApp number daalein ya khaali chhod dein.',
         });
       }
-      updates.phone = rawPhone || null;
+
+      const normalizedPhone = rawPhone || null;
+      if (normalizedPhone) {
+        const duplicateMember = await Member.findOne({
+          phone: normalizedPhone,
+          _id: { $ne: req.params.id },
+        });
+        if (duplicateMember) {
+          return res.status(409).json({
+            success: false,
+            message: `Yeh WhatsApp number pehle se ${duplicateMember.name} ke naam par registered hai.`,
+          });
+        }
+      }
+      updates.phone = normalizedPhone;
     }
 
     const member = await Member.findByIdAndUpdate(req.params.id, updates, {
@@ -83,6 +115,12 @@ const updateMember = async (req, res) => {
     }
     return res.json({ success: true, data: member });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'Yeh WhatsApp number pehle se registered hai.',
+      });
+    }
     return res.status(400).json({ success: false, message: err.message });
   }
 };

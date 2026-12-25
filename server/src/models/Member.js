@@ -48,4 +48,12 @@ const memberSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+memberSchema.index(
+  { phone: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { phone: { $type: 'string', $gt: '' } },
+  }
+);
+
 module.exports = mongoose.model('Member', memberSchema);
