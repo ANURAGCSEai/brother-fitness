@@ -444,44 +444,78 @@ export default function AdminPage() {
 
   if (!isUnlocked) {
     return (
-      <div className="relative min-h-screen w-full bg-[#090909] text-white flex items-center justify-center px-4 overflow-hidden">
-        <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-[#FFC928]/10 rounded-full blur-[120px]" />
-        <div className="relative z-10 w-full max-w-sm mx-auto bg-[#171717] border border-white/10 rounded-3xl p-7 shadow-2xl">
-          <div className="flex flex-col items-center mb-6">
-            <div className="p-3.5 bg-gradient-to-br from-[#FFC928] to-[#FF7900] rounded-2xl mb-3 shadow-lg shadow-[#FFC928]/20">
+      <div className="relative min-h-screen w-full bg-[#090909] text-white flex items-center justify-center px-4 py-8 overflow-hidden">
+        <div className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[520px] h-[280px] bg-gradient-to-r from-[#FFC928]/15 via-[#FF7900]/15 to-transparent rounded-full blur-[120px]" />
+        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(255,201,40,0.08),transparent_55%)]" />
+
+        <div className="relative z-10 w-full max-w-md mx-auto bg-[#141414]/95 backdrop-blur-xl border border-white/10 rounded-3xl p-7 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
+          <div className="flex justify-center mb-5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC928]/10 border border-[#FFC928]/25 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFC928]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Admin Console
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center text-center mb-7">
+            <div className="p-4 bg-gradient-to-br from-[#FFC928] to-[#FF7900] rounded-2xl mb-4 shadow-lg shadow-[#FFC928]/25">
               <Lock className="w-7 h-7 text-[#090909]" strokeWidth={2.5} />
             </div>
-            <h1 className="text-xl font-extrabold tracking-tight text-center">
+            <h1 className="text-2xl font-black tracking-tight text-white">
               BROTHER FITNESS
             </h1>
-            <p className="text-xs text-[#A1A1AA] mt-0.5 text-center">
-              Owner Dashboard Login
+            <p className="text-xs text-[#A1A1AA] mt-1">
+              Authorized Gym Owner Sign-In
             </p>
           </div>
+
           <form onSubmit={handlePinSubmit} className="space-y-4">
-            <input
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              placeholder="PIN"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className={`w-full text-center px-4 py-3 bg-[#090909] border border-white/10 rounded-xl focus:outline-none focus:border-[#FFC928] transition ${
-                pin ? 'tracking-[0.35em] text-lg font-bold' : 'tracking-normal text-sm'
-              } placeholder:text-zinc-500 placeholder:tracking-normal placeholder:font-normal`}
-            />
+            <div className="text-left">
+              <label
+                htmlFor="admin-pin"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5"
+              >
+                PIN
+              </label>
+              <input
+                id="admin-pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                placeholder="PIN"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                className={`w-full text-center px-4 py-3.5 bg-[#090909] border border-white/15 rounded-2xl focus:outline-none focus:border-[#FFC928] focus:ring-2 focus:ring-[#FFC928]/20 transition ${
+                  pin ? 'tracking-[0.35em] text-lg font-bold' : 'tracking-normal text-sm'
+                } placeholder:text-zinc-500 placeholder:tracking-normal placeholder:font-normal`}
+              />
+            </div>
+
             {pinError && (
-              <p className="text-xs text-red-400 text-center">{pinError}</p>
+              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs text-center">
+                {pinError}
+              </div>
             )}
+
             <button
               type="submit"
-              className="w-full py-3.5 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 active:scale-[0.98] text-[#090909] font-extrabold rounded-xl text-sm transition shadow-lg shadow-[#FFC928]/20"
+              className="w-full py-3.5 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 active:scale-[0.99] text-[#090909] font-extrabold rounded-2xl text-sm tracking-wide transition shadow-lg shadow-[#FFC928]/25"
             >
-              Unlock Dashboard
+              Login
             </button>
           </form>
+
+          <div className="mt-6 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-[#A1A1AA]">
+            <a
+              href="/join"
+              className="inline-flex items-center gap-1 hover:text-[#FFC928] transition"
+            >
+              Member Join Page <ArrowRight className="w-3 h-3" />
+            </a>
+            <span className="text-zinc-500">Protected Access</span>
+          </div>
         </div>
+
         {creditBadge}
       </div>
     );
