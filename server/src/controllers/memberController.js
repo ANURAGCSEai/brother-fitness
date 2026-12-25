@@ -8,53 +8,7 @@ const PLAN_CONFIG = {
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
-const verifyAdminPin = async (req, res) => {
-  try {
-    const { pin } = req.body;
-    const expectedPin = process.env.ADMIN_PIN || '781782';
-    if (String(pin || '').trim() !== String(expectedPin).trim()) {
-      return res.status(401).json({ success: false, message: 'Invalid PIN' });
-    }
-    return res.json({ success: true });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-const getMembers = async (req, res) => {
-  try {
-    const members = await Member.find().sort({ createdAt: -1 });
-    return res.json({ success: true, data: members });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-const getAdminStats = async (req, res) => {
-  try {
-    const members = await Member.find();
-    const now = new Date();
-    const totalMembers = members.length;
-    const activeMembers = members.filter(
-      (m) => m.status === 'active' && new Date(m.expiryDate) >= now
-    ).length;
-    const expiringOrExpired = members.filter(
-      (m) => (new Date(m.expiryDate) - now) / 86400000 <= 3
-    ).length;
-    const totalRevenue = members
-      .filter((m) => m.paymentStatus !== 'pending')
-      .reduce((sum, m) => sum + (Number(m.fees) || 0), 0);
-
-    return res.json({
-      success: true,
-      data: { totalMembers, activeMembers, expiringOrExpired, totalRevenue },
-    });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-const createMember = async (req, res) => {
+const registerMember = async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     const rawPhone = req.body.phone ? String(req.body.phone).trim() : '';
@@ -92,6 +46,15 @@ const createMember = async (req, res) => {
     return res.status(201).json({ success: true, data: member });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+const getAllMembers = async (req, res) => {
+  try {
+    const members = await Member.find().sort({ createdAt: -1 });
+    return res.json({ success: true, data: members });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -137,10 +100,8 @@ const deleteMember = async (req, res) => {
 };
 
 module.exports = {
-  verifyAdminPin,
-  getMembers,
-  getAdminStats,
-  createMember,
+  registerMember,
+  getAllMembers,
   updateMember,
   deleteMember,
 };
