@@ -6,7 +6,6 @@ import {
   Users,
   CheckCircle2,
   AlertTriangle,
-  IndianRupee,
   Send,
   Search,
   LogOut,
@@ -407,10 +406,11 @@ export default function AdminPage() {
     [members]
   );
 
+  // Desktop floating badge (hidden on small screens so it doesn't overlap bottom nav)
   const creditBadge = (
     <a
       href="tel:7817822437"
-      className="animate-float-up fixed bottom-4 right-4 z-30 group flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#111111]/95 backdrop-blur-xl border border-[#FFC928]/30 shadow-[0_0_25px_rgba(255,201,40,0.16)] hover:shadow-[0_0_35px_rgba(255,201,40,0.35)] hover:border-[#FFC928]/60 hover:-translate-y-0.5 transition-all duration-300"
+      className="hidden sm:flex animate-float-up fixed bottom-4 right-4 z-30 group items-center gap-2.5 px-4 py-2 rounded-full bg-[#111111]/95 backdrop-blur-xl border border-[#FFC928]/30 shadow-[0_0_25px_rgba(255,201,40,0.16)] hover:shadow-[0_0_35px_rgba(255,201,40,0.35)] hover:border-[#FFC928]/60 hover:-translate-y-0.5 transition-all duration-300"
     >
       <span className="relative flex h-2.5 w-2.5">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FFC928] opacity-75" />
@@ -447,6 +447,7 @@ export default function AdminPage() {
           <form onSubmit={handlePinSubmit} className="space-y-4">
             <input
               type="password"
+              inputMode="numeric"
               maxLength={6}
               required
               placeholder="Enter 4-Digit PIN"
@@ -459,7 +460,7 @@ export default function AdminPage() {
             )}
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 text-[#090909] font-extrabold rounded-xl text-sm transition shadow-lg shadow-[#FFC928]/20"
+              className="w-full py-3.5 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 active:scale-[0.98] text-[#090909] font-extrabold rounded-xl text-sm transition shadow-lg shadow-[#FFC928]/20"
             >
               Unlock Dashboard
             </button>
@@ -471,10 +472,10 @@ export default function AdminPage() {
   }
 
   const navItems = [
-    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'members', label: 'Members', icon: Users, badge: members.length },
-    { id: 'payments', label: 'Pending Fees', icon: CreditCard, badge: pendingMembers.length, highlight: true },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'overview', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
+    { id: 'members', label: 'Members', shortLabel: 'Members', icon: Users, badge: members.length },
+    { id: 'payments', label: 'Pending Fees', shortLabel: 'Dues', icon: CreditCard, badge: pendingMembers.length, highlight: true },
+    { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: BarChart3 },
   ];
 
   const handleNavClick = (id) => {
@@ -482,6 +483,7 @@ export default function AdminPage() {
     setSearch('');
     if (id === 'members') setActiveTab('all');
     setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -494,7 +496,7 @@ export default function AdminPage() {
         />
       )}
 
-      {/* SIDEBAR */}
+      {/* SIDEBAR (Desktop Sticky + Mobile Drawer for QR/CSV/Logout) */}
       <aside
         className={`fixed lg:sticky top-0 left-0 h-screen bg-[#111111] border-r border-white/[0.06] z-50 flex flex-col transition-all duration-300 ${
           sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -617,15 +619,16 @@ export default function AdminPage() {
       </aside>
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20">
+      <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-20">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 h-16 px-4 md:px-6 bg-[#090909]/85 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-14 sm:h-16 px-3.5 sm:px-6 bg-[#090909]/90 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-[#171717] border border-white/10 text-zinc-300"
+              className="lg:hidden p-2 rounded-xl bg-[#171717] border border-white/10 text-zinc-300 active:scale-95 transition"
+              aria-label="Open menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold truncate">
@@ -635,19 +638,21 @@ export default function AdminPage() {
                   </>
                 )}
                 {activeNav === 'members' && 'Members Directory'}
-                {activeNav === 'payments' && 'Pending Fees Recovery'}
+                {activeNav === 'payments' && 'Pending Fees'}
                 {activeNav === 'analytics' && 'Business Analytics'}
               </h1>
-              <p className="text-[11px] text-[#A1A1AA]">{greetingInfo.dateStr}</p>
+              <p className="text-[10px] sm:text-[11px] text-[#A1A1AA] truncate">
+                {greetingInfo.dateStr}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Notification Bell */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 rounded-full bg-[#171717] border border-white/10 hover:border-[#FFC928]/40 transition relative"
+                className="p-2 rounded-full bg-[#171717] border border-white/10 hover:border-[#FFC928]/40 active:scale-95 transition relative"
                 title="Alerts"
               >
                 <Bell className="w-4 h-4 text-zinc-300" />
@@ -656,7 +661,7 @@ export default function AdminPage() {
                 )}
               </button>
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-64 bg-[#171717] border border-white/10 rounded-2xl p-3 shadow-2xl z-40">
+                <div className="absolute right-0 mt-2 w-60 bg-[#171717] border border-white/10 rounded-2xl p-3 shadow-2xl z-40">
                   <p className="text-xs font-bold mb-2">Live Alerts</p>
                   <div className="space-y-2 text-xs text-[#A1A1AA]">
                     <p className="flex justify-between">
@@ -682,21 +687,22 @@ export default function AdminPage() {
                 setAddError('');
                 setShowAddModal(true);
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 text-[#090909] rounded-full text-xs font-extrabold transition shadow-md shadow-[#FFC928]/20"
+              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-gradient-to-r from-[#FFC928] to-[#FF7900] hover:brightness-110 active:scale-95 text-[#090909] rounded-full text-xs font-extrabold transition shadow-md shadow-[#FFC928]/20"
             >
               <UserPlus className="w-3.5 h-3.5" />
+              <span className="sm:hidden">Add</span>
               <span className="hidden sm:inline">Add Old Member</span>
             </button>
           </div>
         </header>
 
         {/* Main Workspace */}
-        <main className="p-4 md:p-6 space-y-6 max-w-7xl w-full mx-auto">
+        <main className="p-3.5 sm:p-5 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
           {/* Toast */}
           {toast && (
-            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-between">
-              <span>{toast}</span>
-              <button onClick={() => setToast('')}>
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-between gap-2">
+              <span className="truncate">{toast}</span>
+              <button onClick={() => setToast('')} className="shrink-0">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -708,7 +714,7 @@ export default function AdminPage() {
           {activeNav === 'overview' && (
             <>
               {/* Executive KPI Cards */}
-              <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
                   {
                     label: 'Total Members',
@@ -727,14 +733,14 @@ export default function AdminPage() {
                   {
                     label: 'Pending Dues',
                     value: `₹${pendingAmount}`,
-                    sub: `${pendingMembers.length} members unpaid`,
+                    sub: `${pendingMembers.length} unpaid`,
                     icon: Clock,
                     accent: 'text-[#FF7900]',
                   },
                   {
                     label: 'Expiring Soon',
                     value: expiringMembers.length,
-                    sub: 'Within 3 days / expired',
+                    sub: '3 days / expired',
                     icon: AlertTriangle,
                     accent: 'text-red-400',
                   },
@@ -743,17 +749,23 @@ export default function AdminPage() {
                   return (
                     <div
                       key={card.label}
-                      className="bg-[#171717] border border-white/[0.06] hover:border-[#FFC928]/35 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 shadow-lg"
+                      className="bg-[#171717] border border-white/[0.06] hover:border-[#FFC928]/35 rounded-2xl p-4 sm:p-5 transition-all duration-200 shadow-lg"
                     >
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="p-2.5 rounded-xl bg-white/[0.04]">
+                      <div className="flex items-center justify-between mb-2.5 sm:mb-3">
+                        <div className="p-2 rounded-xl bg-white/[0.04]">
                           <Icon className={`w-4 h-4 ${card.accent}`} />
                         </div>
-                        <TrendingUp className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                        <TrendingUp className="w-3.5 h-3.5 text-[#A1A1AA] hidden sm:block" />
                       </div>
-                      <p className="text-3xl font-extrabold tracking-tight">{card.value}</p>
-                      <p className="text-xs font-medium text-zinc-300 mt-1">{card.label}</p>
-                      <p className="text-[11px] text-[#A1A1AA] mt-0.5">{card.sub}</p>
+                      <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                        {card.value}
+                      </p>
+                      <p className="text-[11px] sm:text-xs font-medium text-zinc-300 mt-1">
+                        {card.label}
+                      </p>
+                      <p className="text-[10px] sm:text-[11px] text-[#A1A1AA] mt-0.5 truncate">
+                        {card.sub}
+                      </p>
                     </div>
                   );
                 })}
@@ -762,11 +774,11 @@ export default function AdminPage() {
               {/* Two-column Executive Feed */}
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Recent Registrations */}
-                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg">
+                  <div className="flex items-center justify-between mb-3.5">
                     <div>
                       <h2 className="text-sm font-bold">Recent Registrations</h2>
-                      <p className="text-xs text-[#A1A1AA]">Latest 5 members added</p>
+                      <p className="text-[11px] text-[#A1A1AA]">Latest 5 members added</p>
                     </div>
                     <button
                       onClick={() => handleNavClick('members')}
@@ -778,20 +790,20 @@ export default function AdminPage() {
                   {recentMembers.length === 0 ? (
                     <p className="text-xs text-[#A1A1AA] py-6 text-center">No members yet.</p>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {recentMembers.map((m) => (
                         <div
                           key={m._id}
-                          className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-white/[0.04]"
+                          className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111111] border border-white/[0.04]"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
-                            <p className="text-[11px] text-[#A1A1AA]">
+                            <p className="text-[11px] text-[#A1A1AA] truncate">
                               {m.plan.replace('_', ' ').toUpperCase()} • {m.village || m.phone}
                             </p>
                           </div>
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
                               m.paymentStatus === 'pending'
                                 ? 'bg-[#FF7900]/15 text-[#FF7900]'
                                 : 'bg-emerald-500/15 text-emerald-400'
@@ -806,11 +818,11 @@ export default function AdminPage() {
                 </div>
 
                 {/* Action Required (Pending & Renewals) */}
-                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg">
+                  <div className="flex items-center justify-between mb-3.5">
                     <div>
                       <h2 className="text-sm font-bold">Action Needed</h2>
-                      <p className="text-xs text-[#A1A1AA]">Quick fee & renewal follow-ups</p>
+                      <p className="text-[11px] text-[#A1A1AA]">Quick fee follow-ups</p>
                     </div>
                     <button
                       onClick={() => handleNavClick('payments')}
@@ -826,21 +838,21 @@ export default function AdminPage() {
                       <p className="text-xs text-[#A1A1AA] mt-0.5">No pending dues right now.</p>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {pendingMembers.slice(0, 5).map((m) => (
                         <div
                           key={m._id}
-                          className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-[#FF7900]/15"
+                          className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111111] border border-[#FF7900]/15"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
-                            <p className="text-[11px] text-[#FF7900] font-semibold">
+                            <p className="text-[11px] text-[#FF7900] font-semibold truncate">
                               ₹{m.fees} due • {m.phone}
                             </p>
                           </div>
                           <button
                             onClick={() => handleWhatsAppRemind(m)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090909] text-xs font-bold inline-flex items-center gap-1 transition"
+                            className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#090909] text-xs font-bold inline-flex items-center gap-1 transition shrink-0"
                           >
                             <Send className="w-3 h-3" /> Remind
                           </button>
@@ -854,12 +866,13 @@ export default function AdminPage() {
           )}
 
           {/* =================================================================
-              VIEW 2: MEMBERS DIRECTORY (FULL TABLE)
+              VIEW 2: MEMBERS DIRECTORY (MOBILE CARDS + DESKTOP TABLE)
           ================================================================== */}
           {activeNav === 'members' && (
-            <section className="bg-[#171717] border border-white/[0.06] rounded-2xl overflow-hidden shadow-xl">
-              <div className="p-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+            <section className="space-y-4">
+              {/* Filter & Search Bar */}
+              <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0">
                   {[
                     { id: 'all', label: `All (${members.length})` },
                     {
@@ -871,7 +884,7 @@ export default function AdminPage() {
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                      className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap transition active:scale-95 ${
                         activeTab === tab.id
                           ? 'bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] border-transparent'
                           : 'bg-[#090909] text-[#A1A1AA] border-white/10 hover:text-white'
@@ -895,13 +908,13 @@ export default function AdminPage() {
               </div>
 
               {loading ? (
-                <div className="p-6 space-y-3">
+                <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-12 bg-white/[0.04] rounded-xl animate-pulse" />
+                    <div key={i} className="h-24 bg-white/[0.04] rounded-2xl animate-pulse" />
                   ))}
                 </div>
               ) : paginatedMembers.length === 0 ? (
-                <div className="p-12 text-center">
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-12 text-center">
                   <Users className="w-8 h-8 text-[#A1A1AA] mx-auto mb-2 opacity-50" />
                   <p className="text-sm font-medium text-white">No members found</p>
                   <p className="text-xs text-[#A1A1AA] mt-0.5">
@@ -909,118 +922,227 @@ export default function AdminPage() {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-[#111111] text-[11px] uppercase tracking-wider text-[#A1A1AA] border-b border-white/[0.06]">
-                      <tr>
-                        <th className="px-4 py-3.5">Member</th>
-                        <th className="px-4 py-3.5">Plan / Fees</th>
-                        <th className="px-4 py-3.5">Expiry</th>
-                        <th className="px-4 py-3.5">Status</th>
-                        <th className="px-4 py-3.5 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.05]">
-                      {paginatedMembers.map((m) => {
-                        const isExpired =
-                          new Date(m.expiryDate) < new Date() || m.status !== 'active';
-                        return (
-                          <tr key={m._id} className="hover:bg-white/[0.03] transition">
-                            <td className="px-4 py-3.5">
-                              <p className="font-semibold text-white capitalize">{m.name}</p>
-                              <p className="text-xs text-[#A1A1AA]">
-                                {m.phone}
-                                {m.village ? ` • ${m.village}` : ''}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <p className="uppercase text-xs font-medium text-zinc-300">
+                <>
+                  {/* MOBILE CARD VIEW (< md) */}
+                  <div className="grid grid-cols-1 gap-3 md:hidden">
+                    {paginatedMembers.map((m) => {
+                      const isExpired =
+                        new Date(m.expiryDate) < new Date() || m.status !== 'active';
+                      const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
+                      return (
+                        <div
+                          key={m._id}
+                          className="bg-[#171717] border border-white/[0.06] rounded-2xl p-4 space-y-3.5 shadow-md"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFC928]/20 to-[#FF7900]/15 border border-[#FFC928]/25 text-[#FFC928] font-extrabold text-sm flex items-center justify-center shrink-0">
+                                {initial}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-bold text-sm text-white capitalize truncate">
+                                  {m.name}
+                                </p>
+                                <p className="text-[11px] text-[#A1A1AA] truncate">
+                                  {m.phone}
+                                  {m.village ? ` • ${m.village}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                                m.paymentStatus === 'pending'
+                                  ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/30'
+                                  : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                              }`}
+                            >
+                              {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#111111] border border-white/[0.04] text-[11px]">
+                            <div>
+                              <p className="text-[#A1A1AA] text-[10px]">Plan</p>
+                              <p className="font-semibold text-zinc-200 uppercase">
                                 {m.plan.replace('_', ' ')}
                               </p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-xs text-[#FFC928] font-bold">
-                                  ₹{m.fees}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                    m.paymentStatus === 'pending'
-                                      ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/30'
-                                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                  }`}
-                                >
-                                  {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-xs text-zinc-300">
-                              {new Date(m.expiryDate).toLocaleDateString('en-IN')}
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                                  m.status === 'active'
-                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                    : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                                }`}
+                            </div>
+                            <div>
+                              <p className="text-[#A1A1AA] text-[10px]">Fees</p>
+                              <p className="font-bold text-[#FFC928]">₹{m.fees}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[#A1A1AA] text-[10px]">Expiry</p>
+                              <p className="font-semibold text-zinc-200">
+                                {new Date(m.expiryDate).toLocaleDateString('en-IN')}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {m.paymentStatus === 'pending' ? (
+                              <button
+                                onClick={() => handleMarkPaid(m)}
+                                disabled={updatingId === m._id}
+                                className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
                               >
-                                {m.status}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="inline-flex items-center gap-1.5">
-                                {m.paymentStatus === 'pending' ? (
-                                  <button
-                                    onClick={() => handleMarkPaid(m)}
-                                    disabled={updatingId === m._id}
-                                    className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                  >
-                                    Mark Paid
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={() => setUndoTarget(m)}
-                                    disabled={updatingId === m._id}
-                                    className="px-2.5 py-1.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                  >
-                                    Undo Paid
-                                  </button>
-                                )}
-                                {isExpired && (
-                                  <button
-                                    onClick={() => handleRenew(m)}
-                                    disabled={updatingId === m._id}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                  >
-                                    <RefreshCw className="w-3 h-3" /> Renew
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleWhatsAppRemind(m)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
-                                >
-                                  <Send className="w-3.5 h-3.5" />
-                                  WhatsApp
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteMember(m)}
-                                  disabled={updatingId === m._id}
-                                  className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition disabled:opacity-50"
-                                  title="Delete Member"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
+                                Mark Paid
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setUndoTarget(m)}
+                                disabled={updatingId === m._id}
+                                className="flex-1 py-2.5 bg-[#FF7900]/15 active:scale-95 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-xl text-xs transition disabled:opacity-50"
+                              >
+                                Undo Paid
+                              </button>
+                            )}
+                            {isExpired && (
+                              <button
+                                onClick={() => handleRenew(m)}
+                                disabled={updatingId === m._id}
+                                className="px-3 py-2.5 bg-sky-500 active:scale-95 text-[#090909] font-bold rounded-xl text-xs inline-flex items-center gap-1 transition disabled:opacity-50"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" /> Renew
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleWhatsAppRemind(m)}
+                              className="px-3.5 py-2.5 bg-emerald-500 active:scale-95 text-[#090909] font-bold rounded-xl text-xs inline-flex items-center gap-1 transition"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteMember(m)}
+                              disabled={updatingId === m._id}
+                              className="p-2.5 bg-red-500/10 active:scale-95 text-red-400 border border-red-500/20 rounded-xl transition disabled:opacity-50"
+                              aria-label="Delete Member"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* DESKTOP TABLE VIEW (md+) */}
+                  <div className="hidden md:block bg-[#171717] border border-white/[0.06] rounded-2xl overflow-hidden shadow-xl">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-[#111111] text-[11px] uppercase tracking-wider text-[#A1A1AA] border-b border-white/[0.06]">
+                          <tr>
+                            <th className="px-4 py-3.5">Member</th>
+                            <th className="px-4 py-3.5">Plan / Fees</th>
+                            <th className="px-4 py-3.5">Expiry</th>
+                            <th className="px-4 py-3.5">Status</th>
+                            <th className="px-4 py-3.5 text-right">Actions</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.05]">
+                          {paginatedMembers.map((m) => {
+                            const isExpired =
+                              new Date(m.expiryDate) < new Date() || m.status !== 'active';
+                            return (
+                              <tr key={m._id} className="hover:bg-white/[0.03] transition">
+                                <td className="px-4 py-3.5">
+                                  <p className="font-semibold text-white capitalize">{m.name}</p>
+                                  <p className="text-xs text-[#A1A1AA]">
+                                    {m.phone}
+                                    {m.village ? ` • ${m.village}` : ''}
+                                  </p>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <p className="uppercase text-xs font-medium text-zinc-300">
+                                    {m.plan.replace('_', ' ')}
+                                  </p>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="text-xs text-[#FFC928] font-bold">
+                                      ₹{m.fees}
+                                    </span>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                        m.paymentStatus === 'pending'
+                                          ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/30'
+                                          : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                      }`}
+                                    >
+                                      {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3.5 text-xs text-zinc-300">
+                                  {new Date(m.expiryDate).toLocaleDateString('en-IN')}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                      m.status === 'active'
+                                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                        : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                                    }`}
+                                  >
+                                    {m.status}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-right">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    {m.paymentStatus === 'pending' ? (
+                                      <button
+                                        onClick={() => handleMarkPaid(m)}
+                                        disabled={updatingId === m._id}
+                                        className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                      >
+                                        Mark Paid
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={() => setUndoTarget(m)}
+                                        disabled={updatingId === m._id}
+                                        className="px-2.5 py-1.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                      >
+                                        Undo Paid
+                                      </button>
+                                    )}
+                                    {isExpired && (
+                                      <button
+                                        onClick={() => handleRenew(m)}
+                                        disabled={updatingId === m._id}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                      >
+                                        <RefreshCw className="w-3 h-3" /> Renew
+                                      </button>
+                                    )}
+                                    <button
+                                      onClick={() => handleWhatsAppRemind(m)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
+                                    >
+                                      <Send className="w-3.5 h-3.5" />
+                                      WhatsApp
+                                    </button>
+                                    <button
+                                      onClick={() => handleDeleteMember(m)}
+                                      disabled={updatingId === m._id}
+                                      className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition disabled:opacity-50"
+                                      title="Delete Member"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
               )}
 
+              {/* Pagination */}
               {filteredMembers.length > ITEMS_PER_PAGE && (
-                <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-[#A1A1AA]">
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-[#A1A1AA]">
                   <span>
                     Page <strong className="text-white">{currentPage}</strong> of{' '}
                     <strong className="text-white">{totalPages}</strong> (
@@ -1030,14 +1152,14 @@ export default function AdminPage() {
                     <button
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage((p) => p - 1)}
-                      className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
+                      className="p-2 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     <button
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage((p) => p + 1)}
-                      className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
+                      className="p-2 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -1051,10 +1173,10 @@ export default function AdminPage() {
               VIEW 3: DEDICATED PENDING FEES RECOVERY (PRO SAAS STYLE)
           ================================================================== */}
           {activeNav === 'payments' && (
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               {/* Recovery Summary Strip */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#FF7900]/10 border border-[#FF7900]/20 text-[10px] uppercase tracking-widest text-[#FF7900] font-bold mb-2">
                       <Clock className="w-3 h-3" /> Pending Recovery
@@ -1063,7 +1185,7 @@ export default function AdminPage() {
                       ₹{pendingAmount.toLocaleString('en-IN')}
                     </p>
                     <p className="text-xs text-[#A1A1AA] mt-1">
-                      Across <strong className="text-white">{pendingMembers.length}</strong> unpaid member(s) • Average due{' '}
+                      Across <strong className="text-white">{pendingMembers.length}</strong> unpaid member(s) • Avg due{' '}
                       <strong className="text-zinc-200">
                         ₹{pendingMembers.length ? Math.round(pendingAmount / pendingMembers.length) : 0}
                       </strong>
@@ -1082,7 +1204,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* Collection Progress Mini Card */}
-                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-5 flex flex-col justify-center">
+                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col justify-center">
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="text-[#A1A1AA] font-medium">Collection Progress</span>
                     <span className="text-[#FFC928] font-bold">{paidPct}%</span>
@@ -1109,16 +1231,15 @@ export default function AdminPage() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
                   {filteredPending.map((m) => {
                     const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
                     return (
                       <div
                         key={m._id}
-                        className="group bg-[#141414] border border-white/[0.07] hover:border-[#FFC928]/35 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-4"
+                        className="group bg-[#141414] border border-white/[0.07] hover:border-[#FFC928]/35 rounded-2xl p-4 sm:p-5 transition-all duration-200 flex flex-col justify-between gap-4"
                       >
                         <div>
-                          {/* Header: Avatar + Capitalized Name + Badge */}
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFC928]/20 to-[#FF7900]/15 border border-[#FFC928]/25 text-[#FFC928] font-extrabold text-sm flex items-center justify-center shrink-0">
@@ -1139,7 +1260,6 @@ export default function AdminPage() {
                             </span>
                           </div>
 
-                          {/* Plan & Amount Row */}
                           <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between">
                             <div>
                               <p className="text-[10px] uppercase tracking-wider text-[#A1A1AA]">
@@ -1160,18 +1280,17 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        {/* Action Buttons */}
                         <div className="flex items-center gap-2 pt-1">
                           <button
                             onClick={() => handleMarkPaid(m)}
                             disabled={updatingId === m._id}
-                            className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
+                            className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
                           >
                             Mark Paid
                           </button>
                           <button
                             onClick={() => handleWhatsAppRemind(m)}
-                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
                           >
                             <Send className="w-3.5 h-3.5" /> Remind
                           </button>
@@ -1188,19 +1307,18 @@ export default function AdminPage() {
               VIEW 4: DEDICATED BUSINESS ANALYTICS
           ================================================================== */}
           {activeNav === 'analytics' && (
-            <div className="space-y-5">
-              {/* Top Analytics Row */}
+            <div className="space-y-4 sm:space-y-5">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Plan Distribution */}
-                <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg">
-                  <div className="flex items-center justify-between mb-5">
+                <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg">
+                  <div className="flex items-center justify-between gap-2 mb-5">
                     <div>
                       <h2 className="text-sm font-bold">Plan Revenue Breakdown</h2>
                       <p className="text-xs text-[#A1A1AA]">
                         Performance across 1, 2 & 3 month tiers
                       </p>
                     </div>
-                    <span className="text-[11px] font-semibold text-[#FFC928] bg-[#FFC928]/10 px-2.5 py-1 rounded-full">
+                    <span className="text-[11px] font-semibold text-[#FFC928] bg-[#FFC928]/10 px-2.5 py-1 rounded-full shrink-0">
                       ₹{totalCalculatedFees} Total
                     </span>
                   </div>
@@ -1211,7 +1329,7 @@ export default function AdminPage() {
                           <span className="font-semibold text-white">
                             {p.label}{' '}
                             <span className="text-[#A1A1AA] font-normal">
-                              ({p.count} members)
+                              ({p.count} {p.count === 1 ? 'member' : 'members'})
                             </span>
                           </span>
                           <span className="font-bold text-[#FFC928]">
@@ -1230,7 +1348,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* Revenue Donut */}
-                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg flex flex-col justify-between">
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
                   <div>
                     <h2 className="text-sm font-bold">Collection Health</h2>
                     <p className="text-xs text-[#A1A1AA]">Paid vs Pending ratio</p>
@@ -1264,7 +1382,7 @@ export default function AdminPage() {
               </div>
 
               {/* Village / Area Breakdown */}
-              <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg">
+              <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg">
                 <div className="flex items-center gap-2 mb-4">
                   <MapPin className="w-4 h-4 text-[#FFC928]" />
                   <div>
@@ -1302,8 +1420,49 @@ export default function AdminPage() {
               </div>
             </div>
           )}
+
+          {/* Compact mobile-only footer credit (sits above bottom nav without overlapping) */}
+          <div className="sm:hidden pt-2 text-center">
+            <a
+              href="tel:7817822437"
+              className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA]"
+            >
+              <span>Crafted by</span>
+              <span className="font-bold text-[#FFC928]">Anurag Chauhan</span>
+              <span>• 7817822437</span>
+            </a>
+          </div>
         </main>
       </div>
+
+      {/* MOBILE BOTTOM NAVIGATION BAR (lg:hidden) */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111111]/95 backdrop-blur-xl border-t border-white/[0.08] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-4 gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.id)}
+                className={`relative flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition active:scale-95 ${
+                  isActive ? 'text-[#FFC928] bg-[#FFC928]/10' : 'text-[#A1A1AA]'
+                }`}
+              >
+                <div className="relative">
+                  <Icon className="w-5 h-5" />
+                  {item.highlight && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF7900] text-[#090909] text-[9px] font-extrabold flex items-center justify-center">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] font-semibold">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Admin QR Modal */}
       {showAdminQR && (
@@ -1327,8 +1486,8 @@ export default function AdminPage() {
 
       {/* Add Old Member Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="w-full max-w-md bg-[#171717] border border-white/10 rounded-3xl p-6 shadow-2xl">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="w-full max-w-md bg-[#171717] border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-extrabold">Add Register Member</h2>
@@ -1363,7 +1522,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setNewMember({ ...newMember, name: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
                 />
               </div>
 
@@ -1373,6 +1532,7 @@ export default function AdminPage() {
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
                   required
                   maxLength={10}
                   placeholder="Mobile Number"
@@ -1383,7 +1543,7 @@ export default function AdminPage() {
                       phone: e.target.value.replace(/\D/g, ''),
                     })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
                 />
               </div>
 
@@ -1399,7 +1559,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setNewMember({ ...newMember, village: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC928]"
                 />
               </div>
 
@@ -1412,7 +1572,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setNewMember({ ...newMember, plan: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
                 >
                   {PLANS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1433,7 +1593,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setNewMember({ ...newMember, startDate: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
                 />
               </div>
 
@@ -1449,7 +1609,7 @@ export default function AdminPage() {
                       paymentStatus: e.target.value,
                     })
                   }
-                  className="w-full px-3.5 py-2 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
+                  className="w-full px-3.5 py-2.5 bg-[#090909] border border-white/10 rounded-xl text-sm focus:outline-none focus:border-[#FFC928]"
                 >
                   <option value="paid">Paid (Fees aa gayi)</option>
                   <option value="pending">Pending (Fees baaki hai)</option>
@@ -1460,14 +1620,14 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-zinc-200 font-semibold rounded-xl text-xs transition"
+                  className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-zinc-200 font-semibold rounded-xl text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addingMember}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-60"
+                  className="flex-1 py-3 bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-60"
                 >
                   {addingMember ? 'Saving...' : 'Save Member'}
                 </button>
