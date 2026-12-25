@@ -1,5 +1,4 @@
-const Member = require('../models/Member');
-const { sendWhatsAppMessage } = require('../services/whatsappService');
+import Member from '../models/Member.js';
 
 const PLAN_CONFIG = {
   '1_month': { days: 30, fees: 500 },
@@ -7,118 +6,132 @@ const PLAN_CONFIG = {
   '3_months': { days: 90, fees: 1300 },
 };
 
-// POST /api/members - Register a new member
-exports.registerMember = async (req, res) => {
+const PHONE_REGEX = /^[6-9]\d{9}$/;
+
+export const verifyAdminPin = async (req, res) => {
   try {
-    const { name, phone, village, plan, startDate, paymentStatus } = req.body;
-
-    if (!name || !phone || !plan) {
-      return res.status(400).json({ message: 'Name, phone, and plan are required.' });
+    const { pin } = req.body;
+    const expectedPin = process.env.ADMIN_PIN || '781782';
+    if (String(pin || '').trim() !== String(expectedPin).trim()) {
+      return res.status(401).json({ success: false, message: 'Invalid PIN' });
     }
-
-    const planKey = String(plan).trim().toLowerCase();
-    const planInfo = PLAN_CONFIG[planKey];
-
-    if (!planInfo) {
-      return res.status(400).json({
-        message: 'Invalid plan. Choose 1_month, 2_months, or 3_months.',
-      });
-    }
-
-    const start = startDate ? new Date(startDate) : new Date();
-    const expiry = new Date(start);
-    expiry.setDate(expiry.getDate() + planInfo.days);
-
-    const existing = await Member.findOne({ phone });
-    if (existing) {
-      return res.status(409).json({
-        message: 'A member with this WhatsApp number already exists.',
-      });
-    }
-
-    const member = await Member.create({
-      name: name.trim(),
-      phone: phone.trim(),
-      village: village ? village.trim() : '',
-      plan: planKey,
-      fees: planInfo.fees,
-      startDate: start,
-      expiryDate: expiry,
-      status: 'active',
-      paymentStatus: paymentStatus === 'paid' ? 'paid' : 'pending',
-    });
-
-    // Send instant WhatsApp Welcome Message (non-blocking)
-    const gymName = process.env.GYM_NAME || 'Brother Fitness';
-    const expiryStr = expiry.toLocaleDateString('en-IN');
-    const welcomeMsg =
-      `Welcome to ${gymName}, ${member.name}! 💪\n\n` +
-      `Your ${planKey.replace('_', ' ').toUpperCase()} membership (₹${member.fees}) is now registered.\n` +
-      `Valid till: ${expiryStr}\n\n` +
-      `See you at the gym! Stay consistent.`;
-
-    sendWhatsAppMessage(member.phone, welcomeMsg);
-
-    res.status(201).json({
-      success: true,
-      message: `Welcome to ${gymName}!`,
-      data: member,
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// GET /api/members - List all members (newest first)
-exports.getAllMembers = async (req, res) => {
+export const getMembers = async (req, res) => {
   try {
     const members = await Member.find().sort({ createdAt: -1 });
-    res.status(200).json({ success: true, count: members.length, data: members });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.json({ success: true, data: members });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// PUT /api/members/:id - Update member (Mark Paid / Renew / Edit)
-exports.updateMember = async (req, res) => {
+export const getAdminStats = async (req, res) => {
   try {
-    const { id } = req.params;
-    const updates = req.body;
+    const members = await Member.find();
+    const now = new Date();
+    const totalMembers = members.length;
+    const activeMembers = members.filter(
+      (m) => m.status === 'active' && new Date(m.expiryDate) >= now
+    ).length;
+    const expiringOrExpired = members.filter(
+      (m) => (new Date(m.expiryDate) - now) / 86400000 <= 3
+    ).length;
+    const totalRevenue = members
+      .filter((m) => m.paymentStatus !== 'pending')
+      .reduce((sum, m) => sum + (Number(m.fees) || 0), 0);
 
-    const updated = await Member.findByIdAndUpdate(id, updates, {
+    return res.json({
+      success: true,
+      data: { totalMembers, activeMembers, expiringOrExpired, totalRevenue },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createMember = async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    const rawPhone = req.body.phone ? String(req.body.phone).trim() : '';
+    const village = String(req.body.village || '').trim();
+    const plan = req.body.plan || '1_month';
+    const paymentStatus = req.body.paymentStatus === 'pending' ? 'pending' : 'paid';
+
+    if (!name || !plan) {
+      return res.status(400).json({ success: false, message: 'Name and plan are required.' });
+    }
+
+    if (rawPhone && !PHONE_REGEX.test(rawPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid 10-digit WhatsApp number daalein ya khaali chhod dein.',
+      });
+    }
+
+    const planInfo = PLAN_CONFIG[plan] || PLAN_CONFIG['1_month'];
+    const startDate = req.body.startDate ? new Date(req.body.startDate) : new Date();
+    const expiryDate = new Date(startDate.getTime() + planInfo.days * 86400000);
+
+    const member = await Member.create({
+      name,
+      phone: rawPhone || null,
+      village,
+      plan,
+      fees: Number(req.body.fees) || planInfo.fees,
+      startDate,
+      expiryDate,
+      status: 'active',
+      paymentStatus,
+    });
+
+    return res.status(201).json({ success: true, data: member });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const updateMember = async (req, res) => {
+  try {
+    const updates = { ...req.body };
+
+    if (Object.prototype.hasOwnProperty.call(updates, 'phone')) {
+      const rawPhone = updates.phone ? String(updates.phone).trim() : '';
+      if (rawPhone && !PHONE_REGEX.test(rawPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Valid 10-digit WhatsApp number daalein ya khaali chhod dein.',
+        });
+      }
+      updates.phone = rawPhone || null;
+    }
+
+    const member = await Member.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });
 
-    if (!updated) {
+    if (!member) {
       return res.status(404).json({ success: false, message: 'Member not found.' });
     }
-
-    res.status(200).json({
-      success: true,
-      message: 'Member updated successfully.',
-      data: updated,
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.json({ success: true, data: member });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
   }
 };
 
-// DELETE /api/members/:id - Delete a member
-exports.deleteMember = async (req, res) => {
+export const deleteMember = async (req, res) => {
   try {
-    const { id } = req.params;
-    const deleted = await Member.findByIdAndDelete(id);
-
-    if (!deleted) {
+    const member = await Member.findByIdAndDelete(req.params.id);
+    if (!member) {
       return res.status(404).json({ success: false, message: 'Member not found.' });
     }
-
-    res.status(200).json({
-      success: true,
-      message: 'Member deleted successfully.',
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.json({ success: true, message: 'Member deleted.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

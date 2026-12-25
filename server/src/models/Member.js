@@ -1,17 +1,16 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const memberSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Member name is required'],
+      required: true,
       trim: true,
     },
     phone: {
       type: String,
-      required: [true, '10-digit WhatsApp number is required'],
-      unique: true,
-      match: [/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian mobile number'],
+      trim: true,
+      default: null,
     },
     village: {
       type: String,
@@ -30,7 +29,6 @@ const memberSchema = new mongoose.Schema(
     startDate: {
       type: Date,
       required: true,
-      default: Date.now,
     },
     expiryDate: {
       type: Date,
@@ -38,21 +36,16 @@ const memberSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['active', 'expiring', 'expired'],
+      enum: ['active', 'expired'],
       default: 'active',
     },
     paymentStatus: {
       type: String,
       enum: ['paid', 'pending'],
-      default: 'pending',
-    },
-    lastReminderSent: {
-      type: String,
-      enum: ['none', '3_days_before', 'expiry_day', '3_days_after'],
-      default: 'none',
+      default: 'paid',
     },
   },
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Member', memberSchema);
+export default mongoose.model('Member', memberSchema);
