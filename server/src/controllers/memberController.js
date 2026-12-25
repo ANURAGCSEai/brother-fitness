@@ -1,4 +1,4 @@
-import Member from '../models/Member.js';
+const Member = require('../models/Member');
 
 const PLAN_CONFIG = {
   '1_month': { days: 30, fees: 500 },
@@ -8,7 +8,7 @@ const PLAN_CONFIG = {
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
-export const verifyAdminPin = async (req, res) => {
+const verifyAdminPin = async (req, res) => {
   try {
     const { pin } = req.body;
     const expectedPin = process.env.ADMIN_PIN || '781782';
@@ -21,7 +21,7 @@ export const verifyAdminPin = async (req, res) => {
   }
 };
 
-export const getMembers = async (req, res) => {
+const getMembers = async (req, res) => {
   try {
     const members = await Member.find().sort({ createdAt: -1 });
     return res.json({ success: true, data: members });
@@ -30,7 +30,7 @@ export const getMembers = async (req, res) => {
   }
 };
 
-export const getAdminStats = async (req, res) => {
+const getAdminStats = async (req, res) => {
   try {
     const members = await Member.find();
     const now = new Date();
@@ -54,7 +54,7 @@ export const getAdminStats = async (req, res) => {
   }
 };
 
-export const createMember = async (req, res) => {
+const createMember = async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     const rawPhone = req.body.phone ? String(req.body.phone).trim() : '';
@@ -95,7 +95,7 @@ export const createMember = async (req, res) => {
   }
 };
 
-export const updateMember = async (req, res) => {
+const updateMember = async (req, res) => {
   try {
     const updates = { ...req.body };
 
@@ -124,7 +124,7 @@ export const updateMember = async (req, res) => {
   }
 };
 
-export const deleteMember = async (req, res) => {
+const deleteMember = async (req, res) => {
   try {
     const member = await Member.findByIdAndDelete(req.params.id);
     if (!member) {
@@ -134,4 +134,13 @@ export const deleteMember = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
+};
+
+module.exports = {
+  verifyAdminPin,
+  getMembers,
+  getAdminStats,
+  createMember,
+  updateMember,
+  deleteMember,
 };
