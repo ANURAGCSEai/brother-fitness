@@ -40,6 +40,7 @@ const PLANS = [
 ];
 
 const ITEMS_PER_PAGE = 6;
+const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export default function AdminPage() {
   const [pin, setPin] = useState('');
@@ -154,15 +155,16 @@ export default function AdminPage() {
   const handleAddOldMember = async (e) => {
     e.preventDefault();
     setAddError('');
-    if (!/^[6-9]\d{9}$/.test(newMember.phone)) {
-      setAddError('Valid 10-digit WhatsApp number daalein.');
+    const cleanPhone = (newMember.phone || '').trim();
+    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
+      setAddError('Valid 10-digit WhatsApp number daalein ya khaali chhod dein.');
       return;
     }
     setAddingMember(true);
     try {
       const res = await API.post('/members', {
         name: newMember.name.trim(),
-        phone: newMember.phone,
+        phone: cleanPhone || null,
         village: newMember.village.trim(),
         plan: newMember.plan,
         startDate: newMember.startDate,
@@ -276,7 +278,7 @@ export default function AdminPage() {
     ];
     const rows = members.map((m) => [
       `"${m.name}"`,
-      `"${m.phone}"`,
+      `"${m.phone || ''}"`,
       `"${m.village || ''}"`,
       `"${m.plan.replace('_', ' ')}"`,
       m.fees,
@@ -297,6 +299,10 @@ export default function AdminPage() {
   };
 
   const handleWhatsAppRemind = (member) => {
+    if (!member.phone) {
+      showToast(`${member.name} ka WhatsApp number saved nahi hai.`);
+      return;
+    }
     const expiry = new Date(member.expiryDate).toLocaleDateString('en-IN');
     const planName = member.plan.replace('_', ' ');
     const message =
@@ -311,6 +317,11 @@ export default function AdminPage() {
     const diffDays = (new Date(m.expiryDate) - new Date()) / 86400000;
     return diffDays <= 3;
   };
+
+  const matchesMemberQuery = (m, q) =>
+    (m.name || '').toLowerCase().includes(q) ||
+    (m.phone || '').includes(q) ||
+    (m.village || '').toLowerCase().includes(q);
 
   // Core Derived Data
   const pendingMembers = members.filter((m) => m.paymentStatus === 'pending');
@@ -370,12 +381,8 @@ export default function AdminPage() {
 
   // Filtered Members for Members Tab
   const filteredMembers = members.filter((m) => {
-    const q = search.toLowerCase();
-    const matchesSearch =
-      m.name.toLowerCase().includes(q) ||
-      m.phone.includes(search) ||
-      (m.village || '').toLowerCase().includes(q);
-    if (!matchesSearch) return false;
+    const q = search.trim().toLowerCase();
+    if (q && !matchesMemberQuery(m, q)) return false;
     if (activeTab === 'active') return m.status === 'active';
     if (activeTab === 'expiring') return isExpiringSoon(m);
     return true;
@@ -383,23 +390,15 @@ export default function AdminPage() {
 
   // Filtered Pending Members for Payments Tab
   const filteredPending = pendingMembers.filter((m) => {
-    const q = search.toLowerCase();
-    return (
-      m.name.toLowerCase().includes(q) ||
-      m.phone.includes(search) ||
-      (m.village || '').toLowerCase().includes(q)
-    );
+    const q = search.trim().toLowerCase();
+    return !q || matchesMemberQuery(m, q);
   });
 
   // Filtered Paid Members for Paid Fees Tab (sorted by nearest expiry)
   const filteredPaid = paidMembers
     .filter((m) => {
-      const q = search.toLowerCase();
-      return (
-        m.name.toLowerCase().includes(q) ||
-        m.phone.includes(search) ||
-        (m.village || '').toLowerCase().includes(q)
-      );
+      const q = search.trim().toLowerCase();
+      return !q || matchesMemberQuery(m, q);
     })
     .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
 
@@ -418,7 +417,6 @@ export default function AdminPage() {
     [members]
   );
 
-  // Desktop floating badge (hidden on small screens so it doesn't overlap bottom nav)
   const creditBadge = (
     <a
       href="tel:7817822437"
@@ -443,7 +441,6 @@ export default function AdminPage() {
     </a>
   );
 
-  // PIN Lock Screen
   if (!isUnlocked) {
     return (
       <div className="relative min-h-screen bg-[#090909] text-white flex items-center justify-center px-4 overflow-hidden">
@@ -462,7 +459,7 @@ export default function AdminPage() {
               inputMode="numeric"
               maxLength={6}
               required
-              placeholder="Enter 4-Digit PIN"
+              placeholder="Enter 4-6 Digit PIN"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               className="w-full text-center tracking-[0.5em] text-lg px-4 py-3 bg-[#090909] border border-white/10 rounded-xl focus:outline-none focus:border-[#FFC928] transition"
@@ -501,7 +498,6 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#090909] text-white flex overflow-x-hidden">
-      {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
@@ -509,13 +505,11 @@ export default function AdminPage() {
         />
       )}
 
-      {/* SIDEBAR (Desktop Sticky + Mobile Drawer for QR/CSV/Logout) */}
       <aside
         className={`fixed lg:sticky top-0 left-0 h-screen bg-[#111111] border-r border-white/[0.06] z-50 flex flex-col transition-all duration-300 ${
           sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
         } ${mobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}
       >
-        {/* Brand */}
         <div className="flex items-center justify-between px-4 h-16 border-b border-white/[0.06]">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="p-2 bg-gradient-to-br from-[#FFC928] to-[#FF7900] rounded-xl shrink-0 shadow-md shadow-[#FFC928]/20">
@@ -551,7 +545,6 @@ export default function AdminPage() {
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -608,7 +601,6 @@ export default function AdminPage() {
           </div>
         </nav>
 
-        {/* Owner Profile Bottom */}
         <div className="p-3 border-t border-white/[0.06]">
           <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171717] border border-white/[0.06]">
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FFC928] to-[#FF7900] text-[#090909] font-extrabold text-sm flex items-center justify-center shrink-0">
@@ -631,9 +623,7 @@ export default function AdminPage() {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-20">
-        {/* Top Header */}
         <header className="sticky top-0 z-30 h-14 sm:h-16 px-3.5 sm:px-6 bg-[#090909]/90 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -662,7 +652,6 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Notification Bell */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -695,7 +684,6 @@ export default function AdminPage() {
               )}
             </div>
 
-            {/* Primary Add Button */}
             <button
               onClick={() => {
                 setAddError('');
@@ -710,9 +698,7 @@ export default function AdminPage() {
           </div>
         </header>
 
-        {/* Main Workspace */}
         <main className="p-3.5 sm:p-5 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
-          {/* Toast */}
           {toast && (
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-between gap-2">
               <span className="truncate">{toast}</span>
@@ -722,12 +708,8 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* =================================================================
-              VIEW 1: EXECUTIVE DASHBOARD (OVERVIEW)
-          ================================================================== */}
           {activeNav === 'overview' && (
             <>
-              {/* Executive KPI Cards */}
               <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
                   {
@@ -785,9 +767,7 @@ export default function AdminPage() {
                 })}
               </section>
 
-              {/* Two-column Executive Feed */}
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Recent Registrations */}
                 <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg">
                   <div className="flex items-center justify-between mb-3.5">
                     <div>
@@ -813,7 +793,7 @@ export default function AdminPage() {
                           <div className="min-w-0">
                             <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
                             <p className="text-[11px] text-[#A1A1AA] truncate">
-                              {m.plan.replace('_', ' ').toUpperCase()} • {m.village || m.phone}
+                              {m.plan.replace('_', ' ').toUpperCase()} • {m.village || m.phone || 'No WhatsApp'}
                             </p>
                           </div>
                           <span
@@ -831,7 +811,6 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                {/* Action Required (Pending & Renewals) */}
                 <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg">
                   <div className="flex items-center justify-between mb-3.5">
                     <div>
@@ -861,15 +840,19 @@ export default function AdminPage() {
                           <div className="min-w-0">
                             <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
                             <p className="text-[11px] text-[#FF7900] font-semibold truncate">
-                              ₹{m.fees} due • {m.phone}
+                              ₹{m.fees} due • {m.phone || 'No WhatsApp'}
                             </p>
                           </div>
-                          <button
-                            onClick={() => handleWhatsAppRemind(m)}
-                            className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#090909] text-xs font-bold inline-flex items-center gap-1 transition shrink-0"
-                          >
-                            <Send className="w-3 h-3" /> Remind
-                          </button>
+                          {m.phone ? (
+                            <button
+                              onClick={() => handleWhatsAppRemind(m)}
+                              className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#090909] text-xs font-bold inline-flex items-center gap-1 transition shrink-0"
+                            >
+                              <Send className="w-3 h-3" /> Remind
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#A1A1AA] shrink-0">No WhatsApp</span>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -879,12 +862,8 @@ export default function AdminPage() {
             </>
           )}
 
-          {/* =================================================================
-              VIEW 2: MEMBERS DIRECTORY (MOBILE CARDS + DESKTOP TABLE)
-          ================================================================== */}
           {activeNav === 'members' && (
             <section className="space-y-4">
-              {/* Filter & Search Bar */}
               <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0">
                   {[
@@ -937,7 +916,6 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <>
-                  {/* MOBILE CARD VIEW (< md) */}
                   <div className="grid grid-cols-1 gap-3 md:hidden">
                     {paginatedMembers.map((m) => {
                       const isExpired =
@@ -958,7 +936,7 @@ export default function AdminPage() {
                                   {m.name}
                                 </p>
                                 <p className="text-[11px] text-[#A1A1AA] truncate">
-                                  {m.phone}
+                                  {m.phone || 'No WhatsApp'}
                                   {m.village ? ` • ${m.village}` : ''}
                                 </p>
                               </div>
@@ -1020,12 +998,18 @@ export default function AdminPage() {
                                 <RefreshCw className="w-3.5 h-3.5" /> Renew
                               </button>
                             )}
-                            <button
-                              onClick={() => handleWhatsAppRemind(m)}
-                              className="px-3.5 py-2.5 bg-emerald-500 active:scale-95 text-[#090909] font-bold rounded-xl text-xs inline-flex items-center gap-1 transition"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                            </button>
+                            {m.phone ? (
+                              <button
+                                onClick={() => handleWhatsAppRemind(m)}
+                                className="px-3.5 py-2.5 bg-emerald-500 active:scale-95 text-[#090909] font-bold rounded-xl text-xs inline-flex items-center gap-1 transition"
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <span className="px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[10px] text-[#A1A1AA] shrink-0">
+                                No WA
+                              </span>
+                            )}
                             <button
                               onClick={() => handleDeleteMember(m)}
                               disabled={updatingId === m._id}
@@ -1040,7 +1024,6 @@ export default function AdminPage() {
                     })}
                   </div>
 
-                  {/* DESKTOP TABLE VIEW (md+) */}
                   <div className="hidden md:block bg-[#171717] border border-white/[0.06] rounded-2xl overflow-hidden shadow-xl">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
@@ -1062,7 +1045,7 @@ export default function AdminPage() {
                                 <td className="px-4 py-3.5">
                                   <p className="font-semibold text-white capitalize">{m.name}</p>
                                   <p className="text-xs text-[#A1A1AA]">
-                                    {m.phone}
+                                    {m.phone || 'No WhatsApp'}
                                     {m.village ? ` • ${m.village}` : ''}
                                   </p>
                                 </td>
@@ -1127,13 +1110,19 @@ export default function AdminPage() {
                                         <RefreshCw className="w-3 h-3" /> Renew
                                       </button>
                                     )}
-                                    <button
-                                      onClick={() => handleWhatsAppRemind(m)}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
-                                    >
-                                      <Send className="w-3.5 h-3.5" />
-                                      WhatsApp
-                                    </button>
+                                    {m.phone ? (
+                                      <button
+                                        onClick={() => handleWhatsAppRemind(m)}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
+                                      >
+                                        <Send className="w-3.5 h-3.5" />
+                                        WhatsApp
+                                      </button>
+                                    ) : (
+                                      <span className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] text-[#A1A1AA]">
+                                        No WhatsApp
+                                      </span>
+                                    )}
                                     <button
                                       onClick={() => handleDeleteMember(m)}
                                       disabled={updatingId === m._id}
@@ -1154,7 +1143,6 @@ export default function AdminPage() {
                 </>
               )}
 
-              {/* Pagination */}
               {filteredMembers.length > ITEMS_PER_PAGE && (
                 <div className="bg-[#171717] border border-white/[0.06] rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-[#A1A1AA]">
                   <span>
@@ -1183,12 +1171,8 @@ export default function AdminPage() {
             </section>
           )}
 
-          {/* =================================================================
-              VIEW 3: DEDICATED PENDING FEES RECOVERY (PRO SAAS STYLE)
-          ================================================================== */}
           {activeNav === 'payments' && (
             <div className="space-y-4 sm:space-y-5">
-              {/* Recovery Summary Strip */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -1217,7 +1201,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Collection Progress Mini Card */}
                 <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col justify-center">
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="text-[#A1A1AA] font-medium">Collection Progress</span>
@@ -1264,7 +1247,7 @@ export default function AdminPage() {
                                   {m.name}
                                 </h3>
                                 <p className="text-[11px] text-[#A1A1AA] truncate">
-                                  {m.phone}
+                                  {m.phone || 'No WhatsApp'}
                                   {m.village ? ` • ${m.village}` : ''}
                                 </p>
                               </div>
@@ -1302,12 +1285,18 @@ export default function AdminPage() {
                           >
                             Mark Paid
                           </button>
-                          <button
-                            onClick={() => handleWhatsAppRemind(m)}
-                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
-                          >
-                            <Send className="w-3.5 h-3.5" /> Remind
-                          </button>
+                          {m.phone ? (
+                            <button
+                              onClick={() => handleWhatsAppRemind(m)}
+                              className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Send className="w-3.5 h-3.5" /> Remind
+                            </button>
+                          ) : (
+                            <span className="flex-1 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[#A1A1AA] text-xs text-center">
+                              No WhatsApp
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -1317,12 +1306,8 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* =================================================================
-              VIEW 3B: DEDICATED PAID FEES & MEMBERSHIP EXPIRY
-          ================================================================== */}
           {activeNav === 'paid' && (
             <div className="space-y-4 sm:space-y-5">
-              {/* Collected Summary Strip */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -1348,7 +1333,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Collection Progress Mini Card */}
                 <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col justify-center">
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="text-[#A1A1AA] font-medium">Collection Progress</span>
@@ -1406,7 +1390,7 @@ export default function AdminPage() {
                                   {m.name}
                                 </h3>
                                 <p className="text-[11px] text-[#A1A1AA] truncate">
-                                  {m.phone}
+                                  {m.phone || 'No WhatsApp'}
                                   {m.village ? ` • ${m.village}` : ''}
                                 </p>
                               </div>
@@ -1416,7 +1400,6 @@ export default function AdminPage() {
                             </span>
                           </div>
 
-                          {/* Expiry Highlight Strip */}
                           <div className="mt-4 p-3 rounded-xl bg-[#090909] border border-white/[0.06] flex items-center justify-between">
                             <div>
                               <p className="text-[10px] uppercase tracking-wider text-[#A1A1AA]">
@@ -1470,12 +1453,18 @@ export default function AdminPage() {
                           >
                             Undo Paid
                           </button>
-                          <button
-                            onClick={() => handleWhatsAppRemind(m)}
-                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
-                          >
-                            <Send className="w-3.5 h-3.5" /> WhatsApp
-                          </button>
+                          {m.phone ? (
+                            <button
+                              onClick={() => handleWhatsAppRemind(m)}
+                              className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Send className="w-3.5 h-3.5" /> WhatsApp
+                            </button>
+                          ) : (
+                            <span className="flex-1 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[#A1A1AA] text-xs text-center">
+                              No WhatsApp
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -1485,13 +1474,9 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* =================================================================
-              VIEW 4: DEDICATED BUSINESS ANALYTICS
-          ================================================================== */}
           {activeNav === 'analytics' && (
             <div className="space-y-4 sm:space-y-5">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Plan Distribution */}
                 <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg">
                   <div className="flex items-center justify-between gap-2 mb-5">
                     <div>
@@ -1529,7 +1514,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Revenue Donut */}
                 <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
                   <div>
                     <h2 className="text-sm font-bold">Collection Health</h2>
@@ -1563,7 +1547,6 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Village / Area Breakdown */}
               <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg">
                 <div className="flex items-center gap-2 mb-4">
                   <MapPin className="w-4 h-4 text-[#FFC928]" />
@@ -1603,7 +1586,6 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* Compact mobile-only footer credit (sits above bottom nav without overlapping) */}
           <div className="sm:hidden pt-2 text-center">
             <a
               href="tel:7817822437"
@@ -1617,7 +1599,6 @@ export default function AdminPage() {
         </main>
       </div>
 
-      {/* MOBILE BOTTOM NAVIGATION BAR (lg:hidden) */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111111]/95 backdrop-blur-xl border-t border-white/[0.08] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-5 gap-1">
           {navItems.map((item) => {
@@ -1646,7 +1627,6 @@ export default function AdminPage() {
         </div>
       </nav>
 
-      {/* Admin QR Modal */}
       {showAdminQR && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-3xl p-6 flex flex-col items-center text-zinc-900 max-w-xs w-full shadow-2xl relative">
@@ -1666,7 +1646,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Add Old Member Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
           <div className="w-full max-w-md bg-[#171717] border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1710,14 +1689,13 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs font-medium text-[#A1A1AA] mb-1">
-                  10-Digit WhatsApp Number
+                  10-Digit WhatsApp Number (Optional)
                 </label>
                 <input
                   type="tel"
                   inputMode="numeric"
-                  required
                   maxLength={10}
-                  placeholder="Mobile Number"
+                  placeholder="Mobile Number (optional)"
                   value={newMember.phone}
                   onChange={(e) =>
                     setNewMember({
@@ -1819,7 +1797,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Undo Paid Confirmation Modal */}
       {undoTarget && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="w-full max-w-sm bg-[#171717] border border-white/10 rounded-3xl p-6 shadow-2xl">

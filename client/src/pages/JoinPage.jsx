@@ -21,6 +21,8 @@ const PLANS = [
   { id: '3_months', label: '3 Months', duration: '90 Days', fees: 1300 },
 ];
 
+const PHONE_REGEX = /^[6-9]\d{9}$/;
+
 export default function JoinPage() {
   const today = new Date().toISOString().split('T')[0];
 
@@ -45,10 +47,11 @@ export default function JoinPage() {
     setMessage(null);
     setLastRegistered(null);
 
-    if (!/^[6-9]\d{9}$/.test(formData.phone)) {
+    const cleanPhone = (formData.phone || '').trim();
+    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
       setMessage({
         type: 'error',
-        text: 'Please enter a valid 10-digit WhatsApp number.',
+        text: 'Please enter a valid 10-digit WhatsApp number or leave it blank.',
       });
       return;
     }
@@ -57,7 +60,7 @@ export default function JoinPage() {
     try {
       const res = await API.post('/members', {
         name: formData.name.trim(),
-        phone: formData.phone,
+        phone: cleanPhone || null,
         village: formData.village.trim(),
         plan: formData.plan,
         startDate: formData.startDate,
@@ -69,7 +72,7 @@ export default function JoinPage() {
 
       setLastRegistered({
         name: saved.name,
-        phone: saved.phone,
+        phone: saved.phone || 'No WhatsApp',
         village: saved.village || formData.village.trim(),
         plan: selectedPlan?.label || formData.plan.replace('_', ' '),
         fees: selectedPlan?.fees || saved.fees,
@@ -99,7 +102,6 @@ export default function JoinPage() {
     const qrCanvas = document.getElementById('reception-qr-canvas');
     if (!qrCanvas) return;
 
-    // HD Poster Size (4:5 ratio - print & WhatsApp ready)
     const width = 1080;
     const height = 1350;
     const poster = document.createElement('canvas');
@@ -107,7 +109,6 @@ export default function JoinPage() {
     poster.height = height;
     const ctx = poster.getContext('2d');
 
-    // Helper: Rounded Rectangle
     const drawRoundRect = (x, y, w, h, r) => {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -118,27 +119,23 @@ export default function JoinPage() {
       ctx.closePath();
     };
 
-    // 1. Dark Premium Background
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     bgGrad.addColorStop(0, '#111111');
     bgGrad.addColorStop(1, '#090909');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle Golden Glow behind QR
     const glow = ctx.createRadialGradient(width / 2, 620, 60, width / 2, 620, 420);
     glow.addColorStop(0, 'rgba(255, 201, 40, 0.22)');
     glow.addColorStop(1, 'rgba(9, 9, 9, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Outer Gold Accent Border
     drawRoundRect(42, 42, width - 84, height - 84, 48);
     ctx.strokeStyle = 'rgba(255, 201, 40, 0.35)';
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // 3. Brand Title (Yellow-Orange Gradient)
     ctx.textAlign = 'center';
     const titleGrad = ctx.createLinearGradient(250, 0, width - 250, 0);
     titleGrad.addColorStop(0, '#FFC928');
@@ -147,12 +144,10 @@ export default function JoinPage() {
     ctx.font = '900 76px system-ui, -apple-system, sans-serif';
     ctx.fillText('BROTHER FITNESS', width / 2, 190);
 
-    // Subtitle
     ctx.fillStyle = '#A1A1AA';
     ctx.font = '600 30px system-ui, -apple-system, sans-serif';
     ctx.fillText('QUICK MEMBER REGISTRATION', width / 2, 250);
 
-    // 4. White Rounded Card for QR Code (High Scan Contrast)
     const boxSize = 620;
     const boxX = (width - boxSize) / 2;
     const boxY = 330;
@@ -160,7 +155,6 @@ export default function JoinPage() {
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
 
-    // Draw QR inside with clean quiet-zone padding
     const qrPadding = 52;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(
@@ -171,7 +165,6 @@ export default function JoinPage() {
       boxSize - qrPadding * 2
     );
 
-    // 5. Call To Action
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 50px system-ui, -apple-system, sans-serif';
     ctx.fillText('Scan to Join Now', width / 2, 1055);
@@ -180,7 +173,6 @@ export default function JoinPage() {
     ctx.font = '500 26px system-ui, -apple-system, sans-serif';
     ctx.fillText('Open your phone camera & scan this code', width / 2, 1110);
 
-    // 6. URL Pill at Bottom
     drawRoundRect(160, 1160, width - 320, 74, 37);
     ctx.fillStyle = '#171717';
     ctx.fill();
@@ -192,7 +184,6 @@ export default function JoinPage() {
     ctx.font = '600 26px system-ui, -apple-system, sans-serif';
     ctx.fillText(joinUrl, width / 2, 1207);
 
-    // Download HD Poster
     const link = document.createElement('a');
     link.href = poster.toDataURL('image/png', 1.0);
     link.download = 'Brother-Fitness-Reception-Poster.png';
@@ -226,7 +217,6 @@ export default function JoinPage() {
     </a>
   );
 
-  // Separate Welcome Screen after successful registration
   if (lastRegistered) {
     return (
       <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 pb-20 overflow-hidden">
@@ -234,7 +224,6 @@ export default function JoinPage() {
         <div className="pointer-events-none fixed -bottom-32 -right-32 w-96 h-96 bg-amber-500/10 rounded-full blur-[120px]" />
 
         <div className="relative z-10 w-full max-w-md bg-zinc-900/80 backdrop-blur-xl border border-emerald-500/25 rounded-3xl p-6 sm:p-8 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] animate-float-up">
-          {/* Success Header */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-9 h-9 text-emerald-400" />
@@ -249,7 +238,6 @@ export default function JoinPage() {
             </p>
           </div>
 
-          {/* Digital Membership ID Card */}
           <div className="p-5 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg mb-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
@@ -311,13 +299,10 @@ export default function JoinPage() {
 
   return (
     <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 pb-20 overflow-hidden">
-      {/* Background Glow Effects */}
       <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-amber-500/15 rounded-full blur-[120px]" />
       <div className="pointer-events-none fixed -bottom-32 -right-32 w-96 h-96 bg-orange-600/10 rounded-full blur-[120px]" />
 
-      {/* Main Card */}
       <div className="relative z-10 w-full max-w-md bg-zinc-900/80 backdrop-blur-xl border border-zinc-800/80 rounded-3xl p-6 sm:p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
-        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3.5">
             <div className="p-3 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl shadow-lg shadow-amber-500/20">
@@ -346,7 +331,6 @@ export default function JoinPage() {
           </button>
         </div>
 
-        {/* Reception QR Poster */}
         {showQR && (
           <div className="mb-6 p-5 bg-white rounded-2xl flex flex-col items-center text-zinc-900 shadow-xl">
             <h2 className="text-base font-extrabold tracking-tight text-zinc-900 mb-2">
@@ -371,7 +355,6 @@ export default function JoinPage() {
           </div>
         )}
 
-        {/* Error Alert */}
         {message && message.type === 'error' && (
           <div className="mb-5 p-3.5 rounded-2xl text-sm flex items-start gap-2.5 border bg-red-500/10 border-red-500/30 text-red-300">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-400" />
@@ -379,7 +362,6 @@ export default function JoinPage() {
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
@@ -400,15 +382,15 @@ export default function JoinPage() {
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              10-Digit WhatsApp Number
+              10-Digit WhatsApp Number (Optional)
             </label>
             <div className="relative">
               <Phone className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5" />
               <input
                 type="tel"
-                required
+                inputMode="numeric"
                 maxLength={10}
-                placeholder="Mobile Number"
+                placeholder="Mobile Number (optional)"
                 value={formData.phone}
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })
@@ -435,7 +417,6 @@ export default function JoinPage() {
             </div>
           </div>
 
-          {/* Interactive Plan Selector Cards */}
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
               Select Membership Plan
@@ -485,7 +466,6 @@ export default function JoinPage() {
             </div>
           </div>
 
-          {/* Summary Fees Bar */}
           <div className="flex items-center justify-between px-4 py-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl">
             <span className="text-xs font-medium text-zinc-400">
               Total Fees ({selectedPlan?.label})
