@@ -444,15 +444,19 @@ export default function AdminPage() {
 
   if (!isUnlocked) {
     return (
-      <div className="relative min-h-screen bg-[#090909] text-white flex items-center justify-center px-4 overflow-hidden">
+      <div className="relative min-h-screen w-full bg-[#090909] text-white flex items-center justify-center px-4 overflow-hidden">
         <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-[#FFC928]/10 rounded-full blur-[120px]" />
-        <div className="relative z-10 w-full max-w-sm bg-[#171717] border border-white/10 rounded-3xl p-7 shadow-2xl">
+        <div className="relative z-10 w-full max-w-sm mx-auto bg-[#171717] border border-white/10 rounded-3xl p-7 shadow-2xl">
           <div className="flex flex-col items-center mb-6">
             <div className="p-3.5 bg-gradient-to-br from-[#FFC928] to-[#FF7900] rounded-2xl mb-3 shadow-lg shadow-[#FFC928]/20">
               <Lock className="w-7 h-7 text-[#090909]" strokeWidth={2.5} />
             </div>
-            <h1 className="text-xl font-extrabold tracking-tight">BROTHER FITNESS</h1>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">Owner Dashboard Login</p>
+            <h1 className="text-xl font-extrabold tracking-tight text-center">
+              BROTHER FITNESS
+            </h1>
+            <p className="text-xs text-[#A1A1AA] mt-0.5 text-center">
+              Owner Dashboard Login
+            </p>
           </div>
           <form onSubmit={handlePinSubmit} className="space-y-4">
             <input
@@ -460,10 +464,12 @@ export default function AdminPage() {
               inputMode="numeric"
               maxLength={6}
               required
-              placeholder="Enter 4-6 Digit PIN"
+              placeholder="PIN"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              className="w-full text-center tracking-[0.5em] text-lg px-4 py-3 bg-[#090909] border border-white/10 rounded-xl focus:outline-none focus:border-[#FFC928] transition"
+              className={`w-full text-center px-4 py-3 bg-[#090909] border border-white/10 rounded-xl focus:outline-none focus:border-[#FFC928] transition ${
+                pin ? 'tracking-[0.35em] text-lg font-bold' : 'tracking-normal text-sm'
+              } placeholder:text-zinc-500 placeholder:tracking-normal placeholder:font-normal`}
             />
             {pinError && (
               <p className="text-xs text-red-400 text-center">{pinError}</p>
