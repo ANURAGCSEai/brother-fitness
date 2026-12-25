@@ -58,7 +58,7 @@ export default function AdminPage() {
   });
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('all'); // all | active | expiring
-  const [activeNav, setActiveNav] = useState('overview'); // overview | members | payments | analytics
+  const [activeNav, setActiveNav] = useState('overview'); // overview | members | payments | paid | analytics
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
@@ -391,6 +391,18 @@ export default function AdminPage() {
     );
   });
 
+  // Filtered Paid Members for Paid Fees Tab (sorted by nearest expiry)
+  const filteredPaid = paidMembers
+    .filter((m) => {
+      const q = search.toLowerCase();
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.phone.includes(search) ||
+        (m.village || '').toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+
   const totalPages = Math.max(1, Math.ceil(filteredMembers.length / ITEMS_PER_PAGE));
   const paginatedMembers = filteredMembers.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -475,6 +487,7 @@ export default function AdminPage() {
     { id: 'overview', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
     { id: 'members', label: 'Members', shortLabel: 'Members', icon: Users, badge: members.length },
     { id: 'payments', label: 'Pending Fees', shortLabel: 'Dues', icon: CreditCard, badge: pendingMembers.length, highlight: true },
+    { id: 'paid', label: 'Paid Fees', shortLabel: 'Paid', icon: CheckCircle2, badge: paidMembers.length },
     { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: BarChart3 },
   ];
 
@@ -639,6 +652,7 @@ export default function AdminPage() {
                 )}
                 {activeNav === 'members' && 'Members Directory'}
                 {activeNav === 'payments' && 'Pending Fees'}
+                {activeNav === 'paid' && 'Paid Fees & Expiry'}
                 {activeNav === 'analytics' && 'Business Analytics'}
               </h1>
               <p className="text-[10px] sm:text-[11px] text-[#A1A1AA] truncate">
@@ -1304,6 +1318,174 @@ export default function AdminPage() {
           )}
 
           {/* =================================================================
+              VIEW 3B: DEDICATED PAID FEES & MEMBERSHIP EXPIRY
+          ================================================================== */}
+          {activeNav === 'paid' && (
+            <div className="space-y-4 sm:space-y-5">
+              {/* Collected Summary Strip */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] uppercase tracking-widest text-emerald-400 font-bold mb-2">
+                      <CheckCircle2 className="w-3 h-3" /> Fees Collected
+                    </div>
+                    <p className="text-3xl font-extrabold tracking-tight text-white">
+                      ₹{collectedAmount.toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-xs text-[#A1A1AA] mt-1">
+                      Across <strong className="text-white">{paidMembers.length}</strong> paid member(s) • Sorted by nearest expiry
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
+                    <input
+                      type="text"
+                      placeholder="Search paid member..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-xl text-xs placeholder:text-[#A1A1AA] focus:outline-none focus:border-emerald-400 transition"
+                    />
+                  </div>
+                </div>
+
+                {/* Collection Progress Mini Card */}
+                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-4 sm:p-5 flex flex-col justify-center">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="text-[#A1A1AA] font-medium">Collection Progress</span>
+                    <span className="text-emerald-400 font-bold">{paidPct}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-[#090909] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-emerald-400 to-[#FFC928] rounded-full transition-all duration-700"
+                      style={{ width: `${paidPct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-[#A1A1AA] mt-2.5">
+                    <span>Paid: <strong className="text-emerald-400">₹{collectedAmount}</strong></span>
+                    <span>Due: <strong className="text-[#FF7900]">₹{pendingAmount}</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              {filteredPaid.length === 0 ? (
+                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-12 text-center">
+                  <Users className="w-10 h-10 text-[#A1A1AA] mx-auto mb-3 opacity-50" />
+                  <p className="text-base font-bold">No Paid Members Found</p>
+                  <p className="text-xs text-[#A1A1AA] mt-1">
+                    Mark pending fees as paid to see them here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
+                  {filteredPaid.map((m) => {
+                    const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
+                    const daysLeft = Math.ceil(
+                      (new Date(m.expiryDate) - new Date()) / 86400000
+                    );
+                    const isExpired = daysLeft < 0;
+                    const isSoon = daysLeft >= 0 && daysLeft <= 5;
+                    const expiryLabel = isExpired
+                      ? `Expired ${Math.abs(daysLeft)}d ago`
+                      : daysLeft === 0
+                        ? 'Expires today'
+                        : `${daysLeft} days left`;
+
+                    return (
+                      <div
+                        key={m._id}
+                        className="group bg-[#141414] border border-white/[0.07] hover:border-emerald-500/35 rounded-2xl p-4 sm:p-5 transition-all duration-200 flex flex-col justify-between gap-4"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 font-extrabold text-sm flex items-center justify-center shrink-0">
+                                {initial}
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-white capitalize truncate">
+                                  {m.name}
+                                </h3>
+                                <p className="text-[11px] text-[#A1A1AA] truncate">
+                                  {m.phone}
+                                  {m.village ? ` • ${m.village}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase shrink-0">
+                              Paid
+                            </span>
+                          </div>
+
+                          {/* Expiry Highlight Strip */}
+                          <div className="mt-4 p-3 rounded-xl bg-[#090909] border border-white/[0.06] flex items-center justify-between">
+                            <div>
+                              <p className="text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                                Membership Ends
+                              </p>
+                              <p className="text-sm font-bold text-white mt-0.5">
+                                {new Date(m.expiryDate).toLocaleDateString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </p>
+                            </div>
+                            <span
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                                isExpired
+                                  ? 'bg-red-500/15 text-red-400 border border-red-500/25'
+                                  : isSoon
+                                    ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/25'
+                                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                              }`}
+                            >
+                              {expiryLabel}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between text-xs">
+                            <span className="text-[#A1A1AA] capitalize">
+                              {m.plan.replace('_', ' ')} Plan
+                            </span>
+                            <span className="font-extrabold text-[#FFC928]">
+                              ₹{m.fees} Paid
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          {isExpired && (
+                            <button
+                              onClick={() => handleRenew(m)}
+                              disabled={updatingId === m._id}
+                              className="flex-1 py-2.5 bg-sky-500 hover:bg-sky-400 active:scale-95 text-[#090909] font-extrabold rounded-xl text-xs inline-flex items-center justify-center gap-1 transition disabled:opacity-50"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" /> Renew
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setUndoTarget(m)}
+                            disabled={updatingId === m._id}
+                            className="flex-1 py-2.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 active:scale-95 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-xl text-xs transition disabled:opacity-50"
+                          >
+                            Undo Paid
+                          </button>
+                          <button
+                            onClick={() => handleWhatsAppRemind(m)}
+                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 active:scale-95 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                          >
+                            <Send className="w-3.5 h-3.5" /> WhatsApp
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =================================================================
               VIEW 4: DEDICATED BUSINESS ANALYTICS
           ================================================================== */}
           {activeNav === 'analytics' && (
@@ -1437,7 +1619,7 @@ export default function AdminPage() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR (lg:hidden) */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111111]/95 backdrop-blur-xl border-t border-white/[0.08] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeNav === item.id;
