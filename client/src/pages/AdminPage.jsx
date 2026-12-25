@@ -785,7 +785,7 @@ export default function AdminPage() {
                           className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-white/[0.04]"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate">{m.name}</p>
+                            <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
                             <p className="text-[11px] text-[#A1A1AA]">
                               {m.plan.replace('_', ' ').toUpperCase()} • {m.village || m.phone}
                             </p>
@@ -833,7 +833,7 @@ export default function AdminPage() {
                           className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-[#FF7900]/15"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate">{m.name}</p>
+                            <p className="text-sm font-semibold capitalize truncate">{m.name}</p>
                             <p className="text-[11px] text-[#FF7900] font-semibold">
                               ₹{m.fees} due • {m.phone}
                             </p>
@@ -927,7 +927,7 @@ export default function AdminPage() {
                         return (
                           <tr key={m._id} className="hover:bg-white/[0.03] transition">
                             <td className="px-4 py-3.5">
-                              <p className="font-semibold text-white">{m.name}</p>
+                              <p className="font-semibold text-white capitalize">{m.name}</p>
                               <p className="text-xs text-[#A1A1AA]">
                                 {m.phone}
                                 {m.village ? ` • ${m.village}` : ''}
@@ -1048,35 +1048,60 @@ export default function AdminPage() {
           )}
 
           {/* =================================================================
-              VIEW 3: DEDICATED PENDING FEES RECOVERY
+              VIEW 3: DEDICATED PENDING FEES RECOVERY (PRO SAAS STYLE)
           ================================================================== */}
           {activeNav === 'payments' && (
             <div className="space-y-5">
-              {/* Recovery Banner */}
-              <div className="bg-gradient-to-r from-[#FF7900]/15 via-[#171717] to-[#171717] border border-[#FF7900]/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-widest text-[#FF7900] font-bold">
-                    Total Pending Recovery
-                  </p>
-                  <p className="text-3xl font-extrabold mt-1">₹{pendingAmount}</p>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    {pendingMembers.length} member(s) have unpaid gym fees
-                  </p>
+              {/* Recovery Summary Strip */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 bg-[#141414] border border-white/[0.07] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#FF7900]/10 border border-[#FF7900]/20 text-[10px] uppercase tracking-widest text-[#FF7900] font-bold mb-2">
+                      <Clock className="w-3 h-3" /> Pending Recovery
+                    </div>
+                    <p className="text-3xl font-extrabold tracking-tight text-white">
+                      ₹{pendingAmount.toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-xs text-[#A1A1AA] mt-1">
+                      Across <strong className="text-white">{pendingMembers.length}</strong> unpaid member(s) • Average due{' '}
+                      <strong className="text-zinc-200">
+                        ₹{pendingMembers.length ? Math.round(pendingAmount / pendingMembers.length) : 0}
+                      </strong>
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
+                    <input
+                      type="text"
+                      placeholder="Search unpaid member..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-xl text-xs placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FFC928] transition"
+                    />
+                  </div>
                 </div>
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
-                  <input
-                    type="text"
-                    placeholder="Search unpaid member..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-full text-xs focus:outline-none focus:border-[#FF7900]"
-                  />
+
+                {/* Collection Progress Mini Card */}
+                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-5 flex flex-col justify-center">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="text-[#A1A1AA] font-medium">Collection Progress</span>
+                    <span className="text-[#FFC928] font-bold">{paidPct}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-[#090909] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#FFC928] to-[#FF7900] rounded-full transition-all duration-700"
+                      style={{ width: `${paidPct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-[#A1A1AA] mt-2.5">
+                    <span>Paid: <strong className="text-emerald-400">₹{collectedAmount}</strong></span>
+                    <span>Due: <strong className="text-[#FF7900]">₹{pendingAmount}</strong></span>
+                  </div>
                 </div>
               </div>
 
               {filteredPending.length === 0 ? (
-                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-12 text-center">
+                <div className="bg-[#141414] border border-white/[0.07] rounded-2xl p-12 text-center">
                   <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
                   <p className="text-base font-bold">Zero Pending Fees!</p>
                   <p className="text-xs text-[#A1A1AA] mt-1">
@@ -1084,53 +1109,76 @@ export default function AdminPage() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredPending.map((m) => (
-                    <div
-                      key={m._id}
-                      className="bg-[#171717] border border-[#FF7900]/25 hover:border-[#FF7900]/50 rounded-2xl p-5 shadow-lg transition flex flex-col justify-between gap-4"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-bold text-white">{m.name}</h3>
-                            <p className="text-xs text-[#A1A1AA] mt-0.5">
-                              {m.phone}
-                              {m.village ? ` • ${m.village}` : ''}
-                            </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {filteredPending.map((m) => {
+                    const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
+                    return (
+                      <div
+                        key={m._id}
+                        className="group bg-[#141414] border border-white/[0.07] hover:border-[#FFC928]/35 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-4"
+                      >
+                        <div>
+                          {/* Header: Avatar + Capitalized Name + Badge */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFC928]/20 to-[#FF7900]/15 border border-[#FFC928]/25 text-[#FFC928] font-extrabold text-sm flex items-center justify-center shrink-0">
+                                {initial}
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-white capitalize truncate">
+                                  {m.name}
+                                </h3>
+                                <p className="text-[11px] text-[#A1A1AA] truncate">
+                                  {m.phone}
+                                  {m.village ? ` • ${m.village}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-[#FF7900]/10 text-[#FF7900] border border-[#FF7900]/20 text-[10px] font-bold uppercase shrink-0">
+                              Unpaid
+                            </span>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full bg-[#FF7900]/15 text-[#FF7900] text-[10px] font-bold uppercase">
-                            Unpaid
-                          </span>
+
+                          {/* Plan & Amount Row */}
+                          <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between">
+                            <div>
+                              <p className="text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                                Plan
+                              </p>
+                              <p className="text-xs font-semibold text-zinc-200 capitalize mt-0.5">
+                                {m.plan.replace('_', ' ')}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                                Amount Due
+                              </p>
+                              <p className="text-xl font-extrabold text-[#FFC928] leading-tight">
+                                ₹{m.fees}
+                              </p>
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="mt-4 p-3 rounded-xl bg-[#111111] border border-white/[0.04] flex items-center justify-between text-xs">
-                          <span className="text-[#A1A1AA] uppercase">
-                            {m.plan.replace('_', ' ')} Plan
-                          </span>
-                          <span className="text-lg font-extrabold text-[#FFC928]">
-                            ₹{m.fees}
-                          </span>
+                        {/* Action Buttons */}
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            onClick={() => handleMarkPaid(m)}
+                            disabled={updatingId === m._id}
+                            className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
+                          >
+                            Mark Paid
+                          </button>
+                          <button
+                            onClick={() => handleWhatsAppRemind(m)}
+                            className="flex-1 py-2.5 bg-white/[0.04] hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-zinc-200 hover:text-emerald-400 font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                          >
+                            <Send className="w-3.5 h-3.5" /> Remind
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleMarkPaid(m)}
-                          disabled={updatingId === m._id}
-                          className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
-                        >
-                          Mark Paid
-                        </button>
-                        <button
-                          onClick={() => handleWhatsAppRemind(m)}
-                          className="flex-1 py-2.5 bg-[#090909] hover:bg-white/5 border border-emerald-500/30 text-emerald-400 font-bold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
-                        >
-                          <Send className="w-3.5 h-3.5" /> Send Reminder
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
