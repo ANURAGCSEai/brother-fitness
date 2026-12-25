@@ -1,3 +1,4 @@
+import MonthlyAnalyticsChart from '../components/MonthlyAnalyticsChart';
 import { useState, useEffect, useMemo } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
@@ -1476,6 +1477,8 @@ export default function AdminPage() {
 
           {activeNav === 'analytics' && (
             <div className="space-y-4 sm:space-y-5">
+              <MonthlyAnalyticsChart members={members} />
+
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-5 sm:p-6 shadow-lg">
                   <div className="flex items-center justify-between gap-2 mb-5">
