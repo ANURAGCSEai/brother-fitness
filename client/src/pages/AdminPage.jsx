@@ -27,6 +27,9 @@ import {
   TrendingUp,
   PanelLeftClose,
   PanelLeftOpen,
+  MapPin,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 import API from '../api/axios';
 import { openWhatsApp } from '../whatsapp';
@@ -55,7 +58,7 @@ export default function AdminPage() {
     totalRevenue: 0,
   });
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState('all'); // all | active | expiring | pending
+  const [activeTab, setActiveTab] = useState('all'); // all | active | expiring
   const [activeNav, setActiveNav] = useState('overview'); // overview | members | payments | analytics
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -310,8 +313,10 @@ export default function AdminPage() {
     return diffDays <= 3;
   };
 
+  // Core Derived Data
   const pendingMembers = members.filter((m) => m.paymentStatus === 'pending');
   const paidMembers = members.filter((m) => m.paymentStatus !== 'pending');
+  const expiringMembers = members.filter(isExpiringSoon);
   const pendingAmount = pendingMembers.reduce(
     (sum, m) => sum + (Number(m.fees) || 0),
     0
@@ -320,9 +325,13 @@ export default function AdminPage() {
     (sum, m) => sum + (Number(m.fees) || 0),
     0
   );
-  const expiringCount = members.filter(isExpiringSoon).length;
+  const totalCalculatedFees = collectedAmount + pendingAmount;
+  const paidPct =
+    totalCalculatedFees > 0
+      ? Math.round((collectedAmount / totalCalculatedFees) * 100)
+      : 0;
 
-  // Analytics derived strictly from existing member data
+  // Analytics: Plan Distribution
   const planBreakdown = useMemo(() => {
     const counts = { '1_month': 0, '2_months': 0, '3_months': 0 };
     const rev = { '1_month': 0, '2_months': 0, '3_months': 0 };
@@ -341,11 +350,26 @@ export default function AdminPage() {
     }));
   }, [members]);
 
-  const paidPct =
-    stats.totalRevenue > 0
-      ? Math.round((collectedAmount / stats.totalRevenue) * 100)
-      : 0;
+  // Analytics: Village / Area Breakdown
+  const villageBreakdown = useMemo(() => {
+    const map = {};
+    members.forEach((m) => {
+      const key = (m.village || 'Unspecified').trim() || 'Unspecified';
+      const normalized = key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
+      map[normalized] = (map[normalized] || 0) + 1;
+    });
+    const total = Math.max(members.length, 1);
+    return Object.entries(map)
+      .map(([name, count]) => ({
+        name,
+        count,
+        pct: Math.round((count / total) * 100),
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  }, [members]);
 
+  // Filtered Members for Members Tab
   const filteredMembers = members.filter((m) => {
     const q = search.toLowerCase();
     const matchesSearch =
@@ -355,14 +379,32 @@ export default function AdminPage() {
     if (!matchesSearch) return false;
     if (activeTab === 'active') return m.status === 'active';
     if (activeTab === 'expiring') return isExpiringSoon(m);
-    if (activeTab === 'pending') return m.paymentStatus === 'pending';
     return true;
+  });
+
+  // Filtered Pending Members for Payments Tab
+  const filteredPending = pendingMembers.filter((m) => {
+    const q = search.toLowerCase();
+    return (
+      m.name.toLowerCase().includes(q) ||
+      m.phone.includes(search) ||
+      (m.village || '').toLowerCase().includes(q)
+    );
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredMembers.length / ITEMS_PER_PAGE));
   const paginatedMembers = filteredMembers.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
+  );
+
+  // Recent 5 Members for Overview
+  const recentMembers = useMemo(
+    () =>
+      [...members]
+        .sort((a, b) => new Date(b.createdAt || b.startDate) - new Date(a.createdAt || a.startDate))
+        .slice(0, 5),
+    [members]
   );
 
   const creditBadge = (
@@ -430,15 +472,15 @@ export default function AdminPage() {
 
   const navItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'members', label: 'Members', icon: Users },
-    { id: 'payments', label: 'Pending Fees', icon: CreditCard, badge: pendingMembers.length },
+    { id: 'members', label: 'Members', icon: Users, badge: members.length },
+    { id: 'payments', label: 'Pending Fees', icon: CreditCard, badge: pendingMembers.length, highlight: true },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
 
   const handleNavClick = (id) => {
     setActiveNav(id);
-    if (id === 'payments') setActiveTab('pending');
-    else if (id === 'members') setActiveTab('all');
+    setSearch('');
+    if (id === 'members') setActiveTab('all');
     setMobileMenuOpen(false);
   };
 
@@ -470,7 +512,7 @@ export default function AdminPage() {
                   BROTHER FITNESS
                 </p>
                 <p className="text-[10px] text-[#A1A1AA] uppercase tracking-widest">
-                  Admin SaaS
+                  Admin Suite
                 </p>
               </div>
             )}
@@ -514,7 +556,13 @@ export default function AdminPage() {
                   <>
                     <span className="flex-1 text-left truncate">{item.label}</span>
                     {item.badge > 0 && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#FF7900]/20 text-[#FF7900]">
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                          item.highlight
+                            ? 'bg-[#FF7900]/20 text-[#FF7900]'
+                            : 'bg-white/10 text-zinc-300'
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -527,7 +575,7 @@ export default function AdminPage() {
           <div className="pt-4 mt-4 border-t border-white/[0.06] space-y-1.5">
             <button
               onClick={() => {
-                setShowAdminQR(!showAdminQR);
+                setShowAdminQR(true);
                 setMobileMenuOpen(false);
               }}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] transition"
@@ -581,25 +629,20 @@ export default function AdminPage() {
             </button>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold truncate">
-                {greetingInfo.greeting}, <span className="text-[#FFC928]">Owner</span>
+                {activeNav === 'overview' && (
+                  <>
+                    {greetingInfo.greeting}, <span className="text-[#FFC928]">Owner</span>
+                  </>
+                )}
+                {activeNav === 'members' && 'Members Directory'}
+                {activeNav === 'payments' && 'Pending Fees Recovery'}
+                {activeNav === 'analytics' && 'Business Analytics'}
               </h1>
               <p className="text-[11px] text-[#A1A1AA]">{greetingInfo.dateStr}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Compact Header Search (Desktop) */}
-            <div className="hidden md:flex relative w-56">
-              <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Quick search..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-[#171717] border border-white/10 rounded-full text-xs placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FFC928] transition"
-              />
-            </div>
-
             {/* Notification Bell */}
             <div className="relative">
               <button
@@ -608,7 +651,7 @@ export default function AdminPage() {
                 title="Alerts"
               >
                 <Bell className="w-4 h-4 text-zinc-300" />
-                {(pendingMembers.length > 0 || expiringCount > 0) && (
+                {(pendingMembers.length > 0 || expiringMembers.length > 0) && (
                   <span className="w-2 h-2 rounded-full bg-[#FF7900] absolute top-1.5 right-1.5" />
                 )}
               </button>
@@ -625,7 +668,7 @@ export default function AdminPage() {
                     <p className="flex justify-between">
                       <span>Expiring Soon</span>
                       <span className="text-red-400 font-bold">
-                        {expiringCount} members
+                        {expiringMembers.length} members
                       </span>
                     </p>
                   </div>
@@ -649,23 +692,6 @@ export default function AdminPage() {
 
         {/* Main Workspace */}
         <main className="p-4 md:p-6 space-y-6 max-w-7xl w-full mx-auto">
-          {/* Admin QR Popup */}
-          {showAdminQR && (
-            <div className="p-5 bg-white rounded-2xl flex flex-col items-center text-zinc-900 max-w-xs mx-auto shadow-2xl relative">
-              <button
-                onClick={() => setShowAdminQR(false)}
-                className="absolute top-3 right-3 p-1 rounded-lg hover:bg-zinc-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <QRCodeCanvas value={adminUrl} size={160} />
-              <p className="mt-2.5 text-xs font-bold">Scan to Open Admin Dashboard</p>
-              <p className="text-[11px] text-zinc-500 break-all text-center mt-0.5">
-                {adminUrl}
-              </p>
-            </div>
-          )}
-
           {/* Toast */}
           {toast && (
             <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-between">
@@ -676,354 +702,580 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* STATISTICS CARDS */}
-          <section className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
-            {[
-              {
-                label: 'Total Members',
-                value: stats.totalMembers,
-                sub: 'All registered',
-                icon: Users,
-                accent: 'text-[#FFC928]',
-              },
-              {
-                label: 'Active',
-                value: stats.activeMembers,
-                sub: `${
-                  stats.totalMembers
-                    ? Math.round((stats.activeMembers / stats.totalMembers) * 100)
-                    : 0
-                }% active`,
-                icon: CheckCircle2,
-                accent: 'text-emerald-400',
-              },
-              {
-                label: 'Expiring / Expired',
-                value: expiringCount,
-                sub: 'Needs renewal',
-                icon: AlertTriangle,
-                accent: 'text-red-400',
-              },
-              {
-                label: `Pending (${pendingMembers.length})`,
-                value: `₹${pendingAmount}`,
-                sub: 'Unpaid fees',
-                icon: Clock,
-                accent: 'text-[#FF7900]',
-              },
-              {
-                label: 'Total Fees',
-                value: `₹${stats.totalRevenue}`,
-                sub: `${paidPct}% collected`,
-                icon: IndianRupee,
-                accent: 'text-[#FFC928]',
-                span: 'col-span-2 lg:col-span-1',
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.label}
-                  className={`bg-[#171717] border border-white/[0.06] hover:border-[#FFC928]/35 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 shadow-lg ${
-                    card.span || ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="p-2 rounded-xl bg-white/[0.04]">
-                      <Icon className={`w-4 h-4 ${card.accent}`} />
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#A1A1AA]">
-                      <TrendingUp className="w-3 h-3 text-[#FFC928]" />
-                      {card.sub}
-                    </span>
-                  </div>
-                  <p className="text-2xl font-extrabold tracking-tight">{card.value}</p>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">{card.label}</p>
-                </div>
-              );
-            })}
-          </section>
-
-          {/* ANALYTICS SECTION */}
-          {(activeNav === 'overview' || activeNav === 'analytics') && (
-            <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Plan Distribution Chart */}
-              <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h2 className="text-sm font-bold">Membership Plan Analytics</h2>
-                    <p className="text-xs text-[#A1A1AA]">
-                      Live distribution across active tiers
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-semibold text-[#FFC928] bg-[#FFC928]/10 px-2.5 py-1 rounded-full">
-                    Live Data
-                  </span>
-                </div>
-                <div className="space-y-4">
-                  {planBreakdown.map((p) => (
-                    <div key={p.id}>
-                      <div className="flex justify-between text-xs mb-1.5">
-                        <span className="font-semibold text-white">
-                          {p.label}{' '}
-                          <span className="text-[#A1A1AA] font-normal">
-                            ({p.count} members)
-                          </span>
-                        </span>
-                        <span className="font-bold text-[#FFC928]">
-                          ₹{p.revenue} • {p.pct}%
-                        </span>
+          {/* =================================================================
+              VIEW 1: EXECUTIVE DASHBOARD (OVERVIEW)
+          ================================================================== */}
+          {activeNav === 'overview' && (
+            <>
+              {/* Executive KPI Cards */}
+              <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: 'Total Members',
+                    value: stats.totalMembers || members.length,
+                    sub: `${stats.activeMembers || members.filter((m) => m.status === 'active').length} active`,
+                    icon: Users,
+                    accent: 'text-[#FFC928]',
+                  },
+                  {
+                    label: 'Fees Collected',
+                    value: `₹${collectedAmount}`,
+                    sub: `${paidPct}% of ₹${totalCalculatedFees}`,
+                    icon: ShieldCheck,
+                    accent: 'text-emerald-400',
+                  },
+                  {
+                    label: 'Pending Dues',
+                    value: `₹${pendingAmount}`,
+                    sub: `${pendingMembers.length} members unpaid`,
+                    icon: Clock,
+                    accent: 'text-[#FF7900]',
+                  },
+                  {
+                    label: 'Expiring Soon',
+                    value: expiringMembers.length,
+                    sub: 'Within 3 days / expired',
+                    icon: AlertTriangle,
+                    accent: 'text-red-400',
+                  },
+                ].map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={card.label}
+                      className="bg-[#171717] border border-white/[0.06] hover:border-[#FFC928]/35 rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 shadow-lg"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="p-2.5 rounded-xl bg-white/[0.04]">
+                          <Icon className={`w-4 h-4 ${card.accent}`} />
+                        </div>
+                        <TrendingUp className="w-3.5 h-3.5 text-[#A1A1AA]" />
                       </div>
-                      <div className="h-2.5 w-full bg-[#090909] rounded-full overflow-hidden">
+                      <p className="text-3xl font-extrabold tracking-tight">{card.value}</p>
+                      <p className="text-xs font-medium text-zinc-300 mt-1">{card.label}</p>
+                      <p className="text-[11px] text-[#A1A1AA] mt-0.5">{card.sub}</p>
+                    </div>
+                  );
+                })}
+              </section>
+
+              {/* Two-column Executive Feed */}
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Recent Registrations */}
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 className="text-sm font-bold">Recent Registrations</h2>
+                      <p className="text-xs text-[#A1A1AA]">Latest 5 members added</p>
+                    </div>
+                    <button
+                      onClick={() => handleNavClick('members')}
+                      className="text-xs font-semibold text-[#FFC928] inline-flex items-center gap-1 hover:underline"
+                    >
+                      View all <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {recentMembers.length === 0 ? (
+                    <p className="text-xs text-[#A1A1AA] py-6 text-center">No members yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {recentMembers.map((m) => (
                         <div
-                          className="h-full bg-gradient-to-r from-[#FFC928] to-[#FF7900] rounded-full transition-all duration-700"
-                          style={{ width: `${Math.max(p.pct, p.count > 0 ? 6 : 0)}%` }}
-                        />
+                          key={m._id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-white/[0.04]"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">{m.name}</p>
+                            <p className="text-[11px] text-[#A1A1AA]">
+                              {m.plan.replace('_', ' ').toUpperCase()} • {m.village || m.phone}
+                            </p>
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              m.paymentStatus === 'pending'
+                                ? 'bg-[#FF7900]/15 text-[#FF7900]'
+                                : 'bg-emerald-500/15 text-emerald-400'
+                            }`}
+                          >
+                            {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Required (Pending & Renewals) */}
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 className="text-sm font-bold">Action Needed</h2>
+                      <p className="text-xs text-[#A1A1AA]">Quick fee & renewal follow-ups</p>
+                    </div>
+                    <button
+                      onClick={() => handleNavClick('payments')}
+                      className="text-xs font-semibold text-[#FF7900] inline-flex items-center gap-1 hover:underline"
+                    >
+                      Open Dues <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {pendingMembers.length === 0 ? (
+                    <div className="py-10 text-center">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                      <p className="text-sm font-semibold">All fees are collected!</p>
+                      <p className="text-xs text-[#A1A1AA] mt-0.5">No pending dues right now.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pendingMembers.slice(0, 5).map((m) => (
+                        <div
+                          key={m._id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-[#111111] border border-[#FF7900]/15"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">{m.name}</p>
+                            <p className="text-[11px] text-[#FF7900] font-semibold">
+                              ₹{m.fees} due • {m.phone}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleWhatsAppRemind(m)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090909] text-xs font-bold inline-flex items-center gap-1 transition"
+                          >
+                            <Send className="w-3 h-3" /> Remind
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* =================================================================
+              VIEW 2: MEMBERS DIRECTORY (FULL TABLE)
+          ================================================================== */}
+          {activeNav === 'members' && (
+            <section className="bg-[#171717] border border-white/[0.06] rounded-2xl overflow-hidden shadow-xl">
+              <div className="p-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'all', label: `All (${members.length})` },
+                    {
+                      id: 'active',
+                      label: `Active (${members.filter((m) => m.status === 'active').length})`,
+                    },
+                    { id: 'expiring', label: `Expiring (${expiringMembers.length})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                        activeTab === tab.id
+                          ? 'bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] border-transparent'
+                          : 'bg-[#090909] text-[#A1A1AA] border-white/10 hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full md:w-72">
+                  <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Search name, phone or village..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-full text-xs placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FFC928] transition"
+                  />
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="p-6 space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-12 bg-white/[0.04] rounded-xl animate-pulse" />
+                  ))}
+                </div>
+              ) : paginatedMembers.length === 0 ? (
+                <div className="p-12 text-center">
+                  <Users className="w-8 h-8 text-[#A1A1AA] mx-auto mb-2 opacity-50" />
+                  <p className="text-sm font-medium text-white">No members found</p>
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    Try adjusting your search or filter tab.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-[#111111] text-[11px] uppercase tracking-wider text-[#A1A1AA] border-b border-white/[0.06]">
+                      <tr>
+                        <th className="px-4 py-3.5">Member</th>
+                        <th className="px-4 py-3.5">Plan / Fees</th>
+                        <th className="px-4 py-3.5">Expiry</th>
+                        <th className="px-4 py-3.5">Status</th>
+                        <th className="px-4 py-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.05]">
+                      {paginatedMembers.map((m) => {
+                        const isExpired =
+                          new Date(m.expiryDate) < new Date() || m.status !== 'active';
+                        return (
+                          <tr key={m._id} className="hover:bg-white/[0.03] transition">
+                            <td className="px-4 py-3.5">
+                              <p className="font-semibold text-white">{m.name}</p>
+                              <p className="text-xs text-[#A1A1AA]">
+                                {m.phone}
+                                {m.village ? ` • ${m.village}` : ''}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <p className="uppercase text-xs font-medium text-zinc-300">
+                                {m.plan.replace('_', ' ')}
+                              </p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-xs text-[#FFC928] font-bold">
+                                  ₹{m.fees}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    m.paymentStatus === 'pending'
+                                      ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/30'
+                                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                  }`}
+                                >
+                                  {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-zinc-300">
+                              {new Date(m.expiryDate).toLocaleDateString('en-IN')}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  m.status === 'active'
+                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                    : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                                }`}
+                              >
+                                {m.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                {m.paymentStatus === 'pending' ? (
+                                  <button
+                                    onClick={() => handleMarkPaid(m)}
+                                    disabled={updatingId === m._id}
+                                    className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                  >
+                                    Mark Paid
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => setUndoTarget(m)}
+                                    disabled={updatingId === m._id}
+                                    className="px-2.5 py-1.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                  >
+                                    Undo Paid
+                                  </button>
+                                )}
+                                {isExpired && (
+                                  <button
+                                    onClick={() => handleRenew(m)}
+                                    disabled={updatingId === m._id}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                  >
+                                    <RefreshCw className="w-3 h-3" /> Renew
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleWhatsAppRemind(m)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
+                                >
+                                  <Send className="w-3.5 h-3.5" />
+                                  WhatsApp
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteMember(m)}
+                                  disabled={updatingId === m._id}
+                                  className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition disabled:opacity-50"
+                                  title="Delete Member"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {filteredMembers.length > ITEMS_PER_PAGE && (
+                <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <span>
+                    Page <strong className="text-white">{currentPage}</strong> of{' '}
+                    <strong className="text-white">{totalPages}</strong> (
+                    {filteredMembers.length} total)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                      className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                      className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* =================================================================
+              VIEW 3: DEDICATED PENDING FEES RECOVERY
+          ================================================================== */}
+          {activeNav === 'payments' && (
+            <div className="space-y-5">
+              {/* Recovery Banner */}
+              <div className="bg-gradient-to-r from-[#FF7900]/15 via-[#171717] to-[#171717] border border-[#FF7900]/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-widest text-[#FF7900] font-bold">
+                    Total Pending Recovery
+                  </p>
+                  <p className="text-3xl font-extrabold mt-1">₹{pendingAmount}</p>
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    {pendingMembers.length} member(s) have unpaid gym fees
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Search unpaid member..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-full text-xs focus:outline-none focus:border-[#FF7900]"
+                  />
+                </div>
+              </div>
+
+              {filteredPending.length === 0 ? (
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-12 text-center">
+                  <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                  <p className="text-base font-bold">Zero Pending Fees!</p>
+                  <p className="text-xs text-[#A1A1AA] mt-1">
+                    Every member has paid their fees. Great job!
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredPending.map((m) => (
+                    <div
+                      key={m._id}
+                      className="bg-[#171717] border border-[#FF7900]/25 hover:border-[#FF7900]/50 rounded-2xl p-5 shadow-lg transition flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-bold text-white">{m.name}</h3>
+                            <p className="text-xs text-[#A1A1AA] mt-0.5">
+                              {m.phone}
+                              {m.village ? ` • ${m.village}` : ''}
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-[#FF7900]/15 text-[#FF7900] text-[10px] font-bold uppercase">
+                            Unpaid
+                          </span>
+                        </div>
+
+                        <div className="mt-4 p-3 rounded-xl bg-[#111111] border border-white/[0.04] flex items-center justify-between text-xs">
+                          <span className="text-[#A1A1AA] uppercase">
+                            {m.plan.replace('_', ' ')} Plan
+                          </span>
+                          <span className="text-lg font-extrabold text-[#FFC928]">
+                            ₹{m.fees}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleMarkPaid(m)}
+                          disabled={updatingId === m._id}
+                          className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-extrabold rounded-xl text-xs transition disabled:opacity-50"
+                        >
+                          Mark Paid
+                        </button>
+                        <button
+                          onClick={() => handleWhatsAppRemind(m)}
+                          className="flex-1 py-2.5 bg-[#090909] hover:bg-white/5 border border-emerald-500/30 text-emerald-400 font-bold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                        >
+                          <Send className="w-3.5 h-3.5" /> Send Reminder
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              )}
+            </div>
+          )}
 
-              {/* Revenue Collection Donut */}
-              <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-5 shadow-lg flex flex-col justify-between">
-                <div>
-                  <h2 className="text-sm font-bold">Fee Collection</h2>
-                  <p className="text-xs text-[#A1A1AA]">Paid vs Pending ratio</p>
+          {/* =================================================================
+              VIEW 4: DEDICATED BUSINESS ANALYTICS
+          ================================================================== */}
+          {activeNav === 'analytics' && (
+            <div className="space-y-5">
+              {/* Top Analytics Row */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {/* Plan Distribution */}
+                <div className="lg:col-span-2 bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg">
+                  <div className="flex items-center justify-between mb-5">
+                    <div>
+                      <h2 className="text-sm font-bold">Plan Revenue Breakdown</h2>
+                      <p className="text-xs text-[#A1A1AA]">
+                        Performance across 1, 2 & 3 month tiers
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#FFC928] bg-[#FFC928]/10 px-2.5 py-1 rounded-full">
+                      ₹{totalCalculatedFees} Total
+                    </span>
+                  </div>
+                  <div className="space-y-5">
+                    {planBreakdown.map((p) => (
+                      <div key={p.id}>
+                        <div className="flex justify-between text-xs mb-2">
+                          <span className="font-semibold text-white">
+                            {p.label}{' '}
+                            <span className="text-[#A1A1AA] font-normal">
+                              ({p.count} members)
+                            </span>
+                          </span>
+                          <span className="font-bold text-[#FFC928]">
+                            ₹{p.revenue} • {p.pct}%
+                          </span>
+                        </div>
+                        <div className="h-3 w-full bg-[#090909] rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#FFC928] to-[#FF7900] rounded-full transition-all duration-700"
+                            style={{ width: `${Math.max(p.pct, p.count > 0 ? 6 : 0)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center justify-center my-4">
-                  <div
-                    className="relative w-32 h-32 rounded-full flex items-center justify-center"
-                    style={{
-                      background: `conic-gradient(#FFC928 ${paidPct}%, #27272a ${paidPct}% 100%)`,
-                    }}
-                  >
-                    <div className="w-24 h-24 rounded-full bg-[#171717] flex flex-col items-center justify-center">
-                      <span className="text-xl font-extrabold text-[#FFC928]">
-                        {paidPct}%
-                      </span>
-                      <span className="text-[10px] text-[#A1A1AA]">Collected</span>
+
+                {/* Revenue Donut */}
+                <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg flex flex-col justify-between">
+                  <div>
+                    <h2 className="text-sm font-bold">Collection Health</h2>
+                    <p className="text-xs text-[#A1A1AA]">Paid vs Pending ratio</p>
+                  </div>
+                  <div className="flex items-center justify-center my-5">
+                    <div
+                      className="relative w-36 h-36 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#FFC928 ${paidPct}%, #27272a ${paidPct}% 100%)`,
+                      }}
+                    >
+                      <div className="w-28 h-28 rounded-full bg-[#171717] flex flex-col items-center justify-center">
+                        <span className="text-2xl font-extrabold text-[#FFC928]">
+                          {paidPct}%
+                        </span>
+                        <span className="text-[10px] text-[#A1A1AA]">Collected</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-white/[0.06]">
+                    <div>
+                      <p className="text-[#A1A1AA]">Paid</p>
+                      <p className="font-bold text-emerald-400">₹{collectedAmount}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[#A1A1AA]">Pending</p>
+                      <p className="font-bold text-[#FF7900]">₹{pendingAmount}</p>
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-white/[0.06]">
+              </div>
+
+              {/* Village / Area Breakdown */}
+              <div className="bg-[#171717] border border-white/[0.06] rounded-2xl p-6 shadow-lg">
+                <div className="flex items-center gap-2 mb-4">
+                  <MapPin className="w-4 h-4 text-[#FFC928]" />
                   <div>
-                    <p className="text-[#A1A1AA]">Paid</p>
-                    <p className="font-bold text-emerald-400">₹{collectedAmount}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[#A1A1AA]">Pending</p>
-                    <p className="font-bold text-[#FF7900]">₹{pendingAmount}</p>
+                    <h2 className="text-sm font-bold">Members by Village / Area</h2>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Top locations bringing members to Brother Fitness
+                    </p>
                   </div>
                 </div>
-              </div>
-            </section>
-          )}
-
-          {/* MEMBERS & PAYMENTS TABLE */}
-          <section className="bg-[#171717] border border-white/[0.06] rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3">
-              {/* Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { id: 'all', label: `All (${members.length})` },
-                  {
-                    id: 'active',
-                    label: `Active (${members.filter((m) => m.status === 'active').length})`,
-                  },
-                  { id: 'expiring', label: `Expiring (${expiringCount})` },
-                  { id: 'pending', label: `Pending (${pendingMembers.length})` },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
-                      activeTab === tab.id
-                        ? 'bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] border-transparent'
-                        : 'bg-[#090909] text-[#A1A1AA] border-white/10 hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Search Bar */}
-              <div className="relative w-full md:w-72">
-                <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search by name, number or village..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-[#090909] border border-white/10 rounded-full text-xs placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FFC928] transition"
-                />
+                {villageBreakdown.length === 0 ? (
+                  <p className="text-xs text-[#A1A1AA] py-4">No location data yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {villageBreakdown.map((v) => (
+                      <div
+                        key={v.name}
+                        className="p-4 rounded-xl bg-[#111111] border border-white/[0.05]"
+                      >
+                        <div className="flex justify-between text-xs mb-2">
+                          <span className="font-semibold text-white truncate">{v.name}</span>
+                          <span className="text-[#FFC928] font-bold">
+                            {v.count} ({v.pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 bg-[#090909] rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full"
+                            style={{ width: `${Math.max(v.pct, 8)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Table Content */}
-            {loading ? (
-              <div className="p-6 space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-12 bg-white/[0.04] rounded-xl animate-pulse" />
-                ))}
-              </div>
-            ) : paginatedMembers.length === 0 ? (
-              <div className="p-10 text-center">
-                <Users className="w-8 h-8 text-[#A1A1AA] mx-auto mb-2 opacity-50" />
-                <p className="text-sm font-medium text-white">No members found</p>
-                <p className="text-xs text-[#A1A1AA] mt-0.5">
-                  Try changing your filter tab or search query.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#111111] text-[11px] uppercase tracking-wider text-[#A1A1AA] border-b border-white/[0.06]">
-                    <tr>
-                      <th className="px-4 py-3.5">Member</th>
-                      <th className="px-4 py-3.5">Plan / Fees</th>
-                      <th className="px-4 py-3.5">Expiry</th>
-                      <th className="px-4 py-3.5">Status</th>
-                      <th className="px-4 py-3.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
-                    {paginatedMembers.map((m) => {
-                      const isExpired =
-                        new Date(m.expiryDate) < new Date() || m.status !== 'active';
-                      return (
-                        <tr
-                          key={m._id}
-                          className="hover:bg-white/[0.03] transition"
-                        >
-                          <td className="px-4 py-3.5">
-                            <p className="font-semibold text-white">{m.name}</p>
-                            <p className="text-xs text-[#A1A1AA]">
-                              {m.phone}
-                              {m.village ? ` • ${m.village}` : ''}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <p className="uppercase text-xs font-medium text-zinc-300">
-                              {m.plan.replace('_', ' ')}
-                            </p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs text-[#FFC928] font-bold">
-                                ₹{m.fees}
-                              </span>
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                  m.paymentStatus === 'pending'
-                                    ? 'bg-[#FF7900]/15 text-[#FF7900] border border-[#FF7900]/30'
-                                    : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                }`}
-                              >
-                                {m.paymentStatus === 'pending' ? 'Pending' : 'Paid'}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3.5 text-xs text-zinc-300">
-                            {new Date(m.expiryDate).toLocaleDateString('en-IN')}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                                m.status === 'active'
-                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                  : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                              }`}
-                            >
-                              {m.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              {m.paymentStatus === 'pending' ? (
-                                <button
-                                  onClick={() => handleMarkPaid(m)}
-                                  disabled={updatingId === m._id}
-                                  className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                >
-                                  Mark Paid
-                                </button>
-                              ) : (
-                                <button
-                                  onClick={() => setUndoTarget(m)}
-                                  disabled={updatingId === m._id}
-                                  className="px-2.5 py-1.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                >
-                                  Undo Paid
-                                </button>
-                              )}
-                              {isExpired && (
-                                <button
-                                  onClick={() => handleRenew(m)}
-                                  disabled={updatingId === m._id}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
-                                >
-                                  <RefreshCw className="w-3 h-3" /> Renew
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleWhatsAppRemind(m)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition"
-                                title={
-                                  m.paymentStatus === 'pending'
-                                    ? 'Send Pending Fees Reminder'
-                                    : 'Send Expiry Reminder'
-                                }
-                              >
-                                <Send className="w-3.5 h-3.5" />
-                                WhatsApp
-                              </button>
-                              <button
-                                onClick={() => handleDeleteMember(m)}
-                                disabled={updatingId === m._id}
-                                className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition disabled:opacity-50"
-                                title="Delete Member"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Pagination Footer */}
-            {filteredMembers.length > ITEMS_PER_PAGE && (
-              <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-[#A1A1AA]">
-                <span>
-                  Page <strong className="text-white">{currentPage}</strong> of{' '}
-                  <strong className="text-white">{totalPages}</strong> (
-                  {filteredMembers.length} total)
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                    className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                    className="p-1.5 rounded-lg bg-[#090909] border border-white/10 disabled:opacity-40 hover:border-[#FFC928]/40 transition"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
+          )}
         </main>
       </div>
+
+      {/* Admin QR Modal */}
+      {showAdminQR && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl p-6 flex flex-col items-center text-zinc-900 max-w-xs w-full shadow-2xl relative">
+            <button
+              onClick={() => setShowAdminQR(false)}
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full hover:bg-zinc-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-sm font-extrabold mb-3">BROTHER FITNESS ADMIN</h3>
+            <QRCodeCanvas value={adminUrl} size={180} level="H" />
+            <p className="mt-3 text-xs font-bold">Scan to Open Admin Dashboard</p>
+            <p className="text-[11px] text-zinc-500 break-all text-center mt-0.5">
+              {adminUrl}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Add Old Member Modal */}
       {showAddModal && (

@@ -96,13 +96,107 @@ export default function JoinPage() {
   };
 
   const handleDownloadQR = () => {
-    const canvas = document.getElementById('reception-qr-canvas');
-    if (!canvas) return;
-    const pngUrl = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = pngUrl;
-    a.download = 'Brother-Fitness-Reception-QR.png';
-    a.click();
+    const qrCanvas = document.getElementById('reception-qr-canvas');
+    if (!qrCanvas) return;
+
+    // HD Poster Size (4:5 ratio - print & WhatsApp ready)
+    const width = 1080;
+    const height = 1350;
+    const poster = document.createElement('canvas');
+    poster.width = width;
+    poster.height = height;
+    const ctx = poster.getContext('2d');
+
+    // Helper: Rounded Rectangle
+    const drawRoundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    // 1. Dark Premium Background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#111111');
+    bgGrad.addColorStop(1, '#090909');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle Golden Glow behind QR
+    const glow = ctx.createRadialGradient(width / 2, 620, 60, width / 2, 620, 420);
+    glow.addColorStop(0, 'rgba(255, 201, 40, 0.22)');
+    glow.addColorStop(1, 'rgba(9, 9, 9, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Outer Gold Accent Border
+    drawRoundRect(42, 42, width - 84, height - 84, 48);
+    ctx.strokeStyle = 'rgba(255, 201, 40, 0.35)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 3. Brand Title (Yellow-Orange Gradient)
+    ctx.textAlign = 'center';
+    const titleGrad = ctx.createLinearGradient(250, 0, width - 250, 0);
+    titleGrad.addColorStop(0, '#FFC928');
+    titleGrad.addColorStop(1, '#FF7900');
+    ctx.fillStyle = titleGrad;
+    ctx.font = '900 76px system-ui, -apple-system, sans-serif';
+    ctx.fillText('BROTHER FITNESS', width / 2, 190);
+
+    // Subtitle
+    ctx.fillStyle = '#A1A1AA';
+    ctx.font = '600 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText('QUICK MEMBER REGISTRATION', width / 2, 250);
+
+    // 4. White Rounded Card for QR Code (High Scan Contrast)
+    const boxSize = 620;
+    const boxX = (width - boxSize) / 2;
+    const boxY = 330;
+    drawRoundRect(boxX, boxY, boxSize, boxSize, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    // Draw QR inside with clean quiet-zone padding
+    const qrPadding = 52;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      qrCanvas,
+      boxX + qrPadding,
+      boxY + qrPadding,
+      boxSize - qrPadding * 2,
+      boxSize - qrPadding * 2
+    );
+
+    // 5. Call To Action
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 50px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Scan to Join Now', width / 2, 1055);
+
+    ctx.fillStyle = '#A1A1AA';
+    ctx.font = '500 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Open your phone camera & scan this code', width / 2, 1110);
+
+    // 6. URL Pill at Bottom
+    drawRoundRect(160, 1160, width - 320, 74, 37);
+    ctx.fillStyle = '#171717';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFC928';
+    ctx.font = '600 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText(joinUrl, width / 2, 1207);
+
+    // Download HD Poster
+    const link = document.createElement('a');
+    link.href = poster.toDataURL('image/png', 1.0);
+    link.download = 'Brother-Fitness-Reception-Poster.png';
+    link.click();
   };
 
   const creditBadge = (
@@ -149,7 +243,9 @@ export default function JoinPage() {
               Welcome, {lastRegistered.name}!
             </h1>
             <p className="text-xs text-zinc-400 mt-1.5 max-w-xs">
-              You are now registered with <span className="text-amber-400 font-semibold">Brother Fitness</span>. Please show this Digital ID at the reception to complete your fees.
+              You are now registered with{' '}
+              <span className="text-amber-400 font-semibold">Brother Fitness</span>. Please show
+              this Digital ID at the reception to complete your fees.
             </p>
           </div>
 
@@ -256,7 +352,13 @@ export default function JoinPage() {
             <h2 className="text-base font-extrabold tracking-tight text-zinc-900 mb-2">
               BROTHER FITNESS
             </h2>
-            <QRCodeCanvas id="reception-qr-canvas" value={joinUrl} size={170} />
+            <QRCodeCanvas
+              id="reception-qr-canvas"
+              value={joinUrl}
+              size={220}
+              level="H"
+              marginSize={1}
+            />
             <p className="mt-2.5 text-xs font-bold">Scan to Join Brother Fitness</p>
             <p className="text-[11px] text-zinc-500 break-all text-center mt-0.5">{joinUrl}</p>
             <button
@@ -264,7 +366,7 @@ export default function JoinPage() {
               onClick={handleDownloadQR}
               className="mt-3 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition"
             >
-              <Download className="w-3.5 h-3.5" /> Download QR Poster
+              <Download className="w-3.5 h-3.5" /> Download HD QR Poster
             </button>
           </div>
         )}
