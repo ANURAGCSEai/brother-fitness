@@ -11,6 +11,7 @@ import {
   Sparkles,
   Download,
   MapPin,
+  ArrowLeft,
 } from 'lucide-react';
 import API from '../api/axios';
 
@@ -75,11 +76,6 @@ export default function JoinPage() {
         expiryDate: expiryFormatted,
       });
 
-      setMessage({
-        type: 'success',
-        text: `Welcome to Brother Fitness, ${saved.name}!`,
-      });
-
       setFormData({
         name: '',
         phone: '',
@@ -114,7 +110,6 @@ export default function JoinPage() {
       href="tel:7817822437"
       className="animate-float-up fixed bottom-4 right-4 z-30 group flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-950/90 backdrop-blur-xl border border-amber-500/30 shadow-[0_0_25px_rgba(245,158,11,0.18)] hover:shadow-[0_0_35px_rgba(245,158,11,0.4)] hover:border-amber-400/60 hover:-translate-y-0.5 transition-all duration-300"
     >
-      {/* Live Pulsing Dot */}
       <span className="relative flex h-2.5 w-2.5">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
@@ -136,6 +131,87 @@ export default function JoinPage() {
       </span>
     </a>
   );
+
+  // Separate Welcome Screen after successful registration
+  if (lastRegistered) {
+    return (
+      <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 pb-20 overflow-hidden">
+        <div className="pointer-events-none fixed -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px]" />
+        <div className="pointer-events-none fixed -bottom-32 -right-32 w-96 h-96 bg-amber-500/10 rounded-full blur-[120px]" />
+
+        <div className="relative z-10 w-full max-w-md bg-zinc-900/80 backdrop-blur-xl border border-emerald-500/25 rounded-3xl p-6 sm:p-8 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] animate-float-up">
+          {/* Success Header */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-4">
+              <CheckCircle2 className="w-9 h-9 text-emerald-400" />
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+              Welcome, {lastRegistered.name}!
+            </h1>
+            <p className="text-xs text-zinc-400 mt-1.5 max-w-xs">
+              You are now registered with <span className="text-amber-400 font-semibold">Brother Fitness</span>. Please show this Digital ID at the reception to complete your fees.
+            </p>
+          </div>
+
+          {/* Digital Membership ID Card */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Dumbbell className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-extrabold tracking-wider text-amber-400">
+                  BROTHER FITNESS
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
+                Fees Pending
+              </span>
+            </div>
+
+            <p className="text-xl font-extrabold tracking-tight">
+              {lastRegistered.name}
+            </p>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {lastRegistered.phone}
+              {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-3.5 border-t border-zinc-800/80 text-xs">
+              <div>
+                <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
+                <p className="font-bold text-zinc-100 mt-0.5">
+                  {lastRegistered.plan} • ₹{lastRegistered.fees}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
+                <p className="font-bold text-emerald-400 mt-0.5">
+                  {lastRegistered.expiryDate}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-3.5 text-[10px] text-center text-zinc-500">
+              Take a screenshot to save your Digital ID Card
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setLastRegistered(null);
+              setMessage(null);
+            }}
+            className="w-full py-3 bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Register Another Member
+          </button>
+        </div>
+
+        {creditBadge}
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 pb-20 overflow-hidden">
@@ -193,64 +269,11 @@ export default function JoinPage() {
           </div>
         )}
 
-        {/* Alert Message + Digital Membership Card */}
-        {message && (
-          <div
-            className={`mb-5 p-3.5 rounded-2xl text-sm flex flex-col gap-3 border ${
-              message.type === 'success'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-red-500/10 border-red-500/30 text-red-300'
-            }`}
-          >
-            <div className="flex items-start gap-2.5">
-              {message.type === 'success' ? (
-                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-400" />
-              ) : (
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-400" />
-              )}
-              <span className="leading-snug font-medium">{message.text}</span>
-            </div>
-
-            {message.type === 'success' && lastRegistered && (
-              /* Digital Membership ID Card (Screenshot Ready) */
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Dumbbell className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs font-extrabold tracking-wider text-amber-400">
-                      BROTHER FITNESS
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
-                    Fees Pending
-                  </span>
-                </div>
-                <p className="text-lg font-extrabold tracking-tight">
-                  {lastRegistered.name}
-                </p>
-                <p className="text-xs text-zinc-400">
-                  {lastRegistered.phone}
-                  {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
-                </p>
-                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
-                  <div>
-                    <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
-                    <p className="font-bold text-zinc-100">
-                      {lastRegistered.plan} • ₹{lastRegistered.fees}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
-                    <p className="font-bold text-emerald-400">
-                      {lastRegistered.expiryDate}
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-2.5 text-[10px] text-center text-zinc-500">
-                  Take a screenshot to save your Digital ID Card
-                </p>
-              </div>
-            )}
+        {/* Error Alert */}
+        {message && message.type === 'error' && (
+          <div className="mb-5 p-3.5 rounded-2xl text-sm flex items-start gap-2.5 border bg-red-500/10 border-red-500/30 text-red-300">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-400" />
+            <span className="leading-snug font-medium">{message.text}</span>
           </div>
         )}
 
