@@ -61,6 +61,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+  const [undoTarget, setUndoTarget] = useState(null);
 
   // Sidebar & UI state
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -185,14 +186,33 @@ export default function AdminPage() {
     }
   };
 
+  // Mark Pending -> Paid
   const handleMarkPaid = async (member) => {
+    if (updatingId === member._id) return;
     setUpdatingId(member._id);
     try {
       await API.put(`/members/${member._id}`, { paymentStatus: 'paid' });
       showToast(`${member.name} ki fees PAID mark ho gayi!`);
-      fetchDashboardData();
+      await fetchDashboardData();
     } catch {
-      showToast('Backend mein PUT /members/:id route check karein.');
+      showToast('Failed to update payment status. Check PUT /members/:id route.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Confirm Paid -> Pending (Undo Paid)
+  const handleConfirmUndoPaid = async () => {
+    if (!undoTarget || updatingId === undoTarget._id) return;
+    const target = undoTarget;
+    setUpdatingId(target._id);
+    try {
+      await API.put(`/members/${target._id}`, { paymentStatus: 'pending' });
+      setUndoTarget(null);
+      showToast('Payment status changed to Pending.');
+      await fetchDashboardData();
+    } catch {
+      showToast('Failed to revert payment status. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -919,13 +939,21 @@ export default function AdminPage() {
                           </td>
                           <td className="px-4 py-3.5 text-right">
                             <div className="inline-flex items-center gap-1.5">
-                              {m.paymentStatus === 'pending' && (
+                              {m.paymentStatus === 'pending' ? (
                                 <button
                                   onClick={() => handleMarkPaid(m)}
                                   disabled={updatingId === m._id}
-                                  className="px-2.5 py-1.5 bg-gradient-to-r from-[#FFC928] to-[#FF7900] text-[#090909] font-bold rounded-lg text-xs transition hover:brightness-110 disabled:opacity-50"
+                                  className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#090909] font-bold rounded-lg text-xs transition disabled:opacity-50"
                                 >
                                   Mark Paid
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => setUndoTarget(m)}
+                                  disabled={updatingId === m._id}
+                                  className="px-2.5 py-1.5 bg-[#FF7900]/15 hover:bg-[#FF7900]/25 text-[#FF7900] border border-[#FF7900]/30 font-bold rounded-lg text-xs transition disabled:opacity-50"
+                                >
+                                  Undo Paid
                                 </button>
                               )}
                               {isExpired && (
@@ -1145,6 +1173,45 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Undo Paid Confirmation Modal */}
+      {undoTarget && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="w-full max-w-sm bg-[#171717] border border-white/10 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="p-2.5 rounded-xl bg-[#FF7900]/15 text-[#FF7900]">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-extrabold text-white">Undo Paid</h3>
+            </div>
+
+            <p className="text-sm text-[#A1A1AA] leading-relaxed mb-5">
+              Are you sure you want to change{' '}
+              <span className="text-white font-semibold">{undoTarget.name}</span>&apos;s
+              payment status back to Pending?
+            </p>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setUndoTarget(null)}
+                disabled={updatingId === undoTarget._id}
+                className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-zinc-200 font-semibold rounded-xl text-xs transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmUndoPaid}
+                disabled={updatingId === undoTarget._id}
+                className="flex-1 py-2.5 bg-gradient-to-r from-[#FF7900] to-red-500 hover:brightness-110 text-white font-bold rounded-xl text-xs transition disabled:opacity-50"
+              >
+                {updatingId === undoTarget._id ? 'Updating...' : 'Confirm'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   AlertCircle,
   QrCode,
-  Send,
   User,
   Phone,
   Calendar,
@@ -14,7 +13,6 @@ import {
   MapPin,
 } from 'lucide-react';
 import API from '../api/axios';
-import { openWhatsApp } from '../whatsapp';
 
 const PLANS = [
   { id: '1_month', label: '1 Month', duration: '30 Days', fees: 500 },
@@ -99,12 +97,6 @@ export default function JoinPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleSendWhatsApp = () => {
-    if (!lastRegistered) return;
-    const text = `Welcome to Brother Fitness, ${lastRegistered.name}! 💪\nYour ${lastRegistered.plan} membership (₹${lastRegistered.fees}) is active till ${lastRegistered.expiryDate}.`;
-    openWhatsApp(lastRegistered.phone, text);
   };
 
   const handleDownloadQR = () => {
@@ -220,55 +212,44 @@ export default function JoinPage() {
             </div>
 
             {message.type === 'success' && lastRegistered && (
-              <>
-                {/* Digital Membership ID Card (Screenshot Ready) */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Dumbbell className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-extrabold tracking-wider text-amber-400">
-                        BROTHER FITNESS
-                      </span>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
-                      Fees Pending
+              /* Digital Membership ID Card (Screenshot Ready) */
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 border border-amber-500/30 text-zinc-100 shadow-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs font-extrabold tracking-wider text-amber-400">
+                      BROTHER FITNESS
                     </span>
                   </div>
-                  <p className="text-lg font-extrabold tracking-tight">
-                    {lastRegistered.name}
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    {lastRegistered.phone}
-                    {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
-                    <div>
-                      <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
-                      <p className="font-bold text-zinc-100">
-                        {lastRegistered.plan} • ₹{lastRegistered.fees}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
-                      <p className="font-bold text-emerald-400">
-                        {lastRegistered.expiryDate}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-2.5 text-[10px] text-center text-zinc-500">
-                    Take a screenshot to save your Digital ID Card
-                  </p>
+                  <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-bold uppercase">
+                    Fees Pending
+                  </span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleSendWhatsApp}
-                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
-                >
-                  <Send className="w-4 h-4" />
-                  Send Confirmation on WhatsApp
-                </button>
-              </>
+                <p className="text-lg font-extrabold tracking-tight">
+                  {lastRegistered.name}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {lastRegistered.phone}
+                  {lastRegistered.village ? ` • ${lastRegistered.village}` : ''}
+                </p>
+                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-zinc-800/80 text-xs">
+                  <div>
+                    <p className="text-[10px] text-zinc-500 uppercase">Plan & Fees</p>
+                    <p className="font-bold text-zinc-100">
+                      {lastRegistered.plan} • ₹{lastRegistered.fees}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-zinc-500 uppercase">Valid Till</p>
+                    <p className="font-bold text-emerald-400">
+                      {lastRegistered.expiryDate}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2.5 text-[10px] text-center text-zinc-500">
+                  Take a screenshot to save your Digital ID Card
+                </p>
+              </div>
             )}
           </div>
         )}
